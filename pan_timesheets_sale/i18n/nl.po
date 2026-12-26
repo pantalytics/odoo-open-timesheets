@@ -114,3 +114,9 @@ msgstr "Gefactureerd"
 #: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.sale_order_form
 msgid "To Approve"
 msgstr "Goed te keuren"
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/sale_order.py:0
+msgid "There is nothing to invoice yet. Hours to approve: %s"
+msgstr "Er is nog niets te factureren. Uren om goed te keuren: %s"

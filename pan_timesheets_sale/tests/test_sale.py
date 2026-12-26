@@ -94,6 +94,56 @@ class TestSale(SaleCase):
         self.write_hours(1)
         self.assertFalse(Week.get_week(Employee.id, str(self.day))["can_reopen"])
 
+    def test_reopen_invoiced_week(self):
+        """A22: when nothing can be opened the week stays as it is; when a part can, that is opened, and the week can
+        be approved again."""
+        self.company.pan_invoice_approved = True
+        Week = self.env["pan.timesheet.week"].with_user(self.boss)
+        employee, day = self.employee_user, str(self.day)
+
+        def approve():
+            week = Week.get_week(employee.id, day)
+            people = [{"id": employee.id, "seen": week["seen"]}]
+            self.assertEqual(Week.approve_week(day, people)["approved"], 1)
+
+        approve()
+        self.order._create_invoices()
+        self.assertEqual(
+            Week.reopen_week(day, employee.id), {"opened": False, "kept": 2}
+        )
+        week = Week.get_week(employee.id, day)
+        self.assertEqual((week["state"], week["waiting"]), ("approved", False))
+
+        self.two.sudo().timesheet_invoice_id = False
+        self.two.sudo().pan_earlier_invoice_ids = False
+        self.assertEqual(
+            Week.reopen_week(day, employee.id), {"opened": True, "kept": 1}
+        )
+        self.two.with_user(self.boss).sudo().unlink()
+        week = Week.get_week(employee.id, day)
+        self.assertEqual((week["state"], week["waiting"]), ("partly", True))
+        approve()
+        self.assertEqual(Week.get_week(employee.id, day)["state"], "approved")
+
+    def test_nothing_to_invoice(self):
+        """I23: who creates an invoice hears that hours wait for approval, and Odoo's own words when none do."""
+        self.company.pan_invoice_approved = True
+        wizard = (
+            self.env["sale.advance.payment.inv"]
+            .with_context(active_ids=self.order.ids, active_model="sale.order")
+            .create({"advance_payment_method": "delivered"})
+        )
+        with self.assertRaises(UserError) as refused, self.env.cr.savepoint():
+            wizard.create_invoices()
+        self.assertEqual(
+            str(refused.exception),
+            "There is nothing to invoice yet. Hours to approve: 8:00",
+        )
+        (self.one | self.two).unlink()
+        with self.assertRaises(UserError) as refused, self.env.cr.savepoint():
+            wizard.create_invoices()
+        self.assertIn("No items are available to invoice", str(refused.exception))
+
     def test_credit_before_the_option(self):
         """I08: a credit note for a part, and then only approved hours: nothing is credited twice."""
         invoice = self.order._create_invoices()

@@ -54,6 +54,19 @@ class SaleOrder(models.Model):
                 Line.search_count(domain) == Line.sudo().search_count(domain)
             )
 
+    def _nothing_to_invoice_error_message(self):
+        """Not that the product is set up wrong, when hours wait for their approval."""
+        waiting = sum(
+            order.pan_to_approve / order.company_id._pan_unit()["factor"]
+            for order in self.sudo()
+        )
+        if waiting <= 0:
+            return super()._nothing_to_invoice_error_message()
+        return self.env._(
+            "There is nothing to invoice yet. Hours to approve: %s",
+            self.company_id[:1]._pan_format(waiting),
+        )
+
     def action_pan_to_approve(self):
         action = self.action_view_timesheet()
         action["domain"] = list(self._pan_to_approve_domain())
