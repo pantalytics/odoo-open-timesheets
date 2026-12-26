@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="sale_order_form" model="ir.ui.view">
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_timesheet.view_order_form_inherit_sale_timesheet" />
+        <field name="arch" type="xml">
+            <button name="action_view_timesheet" position="after">
+                <button name="action_pan_to_approve" type="object" class="oe_stat_button" icon="fa-check-circle-o" invisible="not pan_to_approve" groups="hr_timesheet.group_hr_timesheet_user">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value">
+                            <field name="pan_to_approve" class="mr4" />
+                            <field name="timesheet_encode_uom_id" options="{'no_open': True}" />
+                        </span>
+                        <span class="o_stat_text">To Approve</span>
+                    </div>
+                </button>
+            </button>
+        </field>
+    </record>
+</odoo>

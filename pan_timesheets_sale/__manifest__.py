@@ -12,7 +12,9 @@
     "data": [
         "views/analytic_line_views.xml",
         "views/res_config_settings_views.xml",
+        "views/sale_order_views.xml",
     ],
+    "uninstall_hook": "uninstall_hook",
     "auto_install": True,
     "installable": True,
 }

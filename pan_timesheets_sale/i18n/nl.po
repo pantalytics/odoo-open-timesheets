@@ -17,6 +17,11 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.sale_order_form
+msgid "<span class=\"o_stat_text\">To Approve</span>"
+msgstr "<span class=\"o_stat_text\">Goed te keuren</span>"
+
+#. module: pan_timesheets_sale
 #: model:ir.model,name:pan_timesheets_sale.model_account_analytic_line
 msgid "Analytic Line"
 msgstr "Analytische boeking"
@@ -41,6 +46,7 @@ msgstr "Configuratie-instellingen"
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_move_line__display_name
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__display_name
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order__display_name
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order_line__display_name
 msgid "Display Name"
 msgstr "Weergavenaam"
@@ -51,10 +57,16 @@ msgid "Hours that are not approved are not invoiced"
 msgstr "Uren die niet zijn goedgekeurd worden niet gefactureerd"
 
 #. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order__pan_to_approve
+msgid "Hours to Approve"
+msgstr "Goed te keuren uren"
+
+#. module: pan_timesheets_sale
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_analytic_line__id
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_move_line__id
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__id
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order__id
 #: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order_line__id
 msgid "ID"
 msgstr "ID"
@@ -69,6 +81,11 @@ msgstr "Alleen goedgekeurde uren factureren"
 #: model:ir.model,name:pan_timesheets_sale.model_account_move_line
 msgid "Journal Item"
 msgstr "Boekingsregel"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_sale_order
+msgid "Sales Order"
+msgstr "Verkooporder"
 
 #. module: pan_timesheets_sale
 #: model:ir.model,name:pan_timesheets_sale.model_sale_order_line

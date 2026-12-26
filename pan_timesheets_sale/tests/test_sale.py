@@ -5,6 +5,8 @@ from odoo.addons.sale_timesheet.tests.common import TestCommonSaleTimesheet
 from odoo.exceptions import UserError
 from odoo.tests import new_test_user, tagged
 
+from ..hooks import uninstall_hook
+
 
 @tagged("post_install", "-at_install")
 class TestSale(TestCommonSaleTimesheet):
@@ -120,13 +122,99 @@ class TestSale(TestCommonSaleTimesheet):
         invoice = self.order._create_invoices()
         with self.assertRaises(UserError), self.env.cr.savepoint():
             self.reopen(self.one)
-        with self.assertRaises(UserError), self.env.cr.savepoint():
-            self.env["pan.timesheet.week"].with_user(self.boss).reopen_week(
-                str(self.day), self.employee_user.id
-            )
         invoice.button_cancel()
         self.reopen(self.one)
         self.assertEqual(self.item.qty_delivered, 0)
+
+    def test_reopen_week_with_invoice(self):
+        """A14: forgotten hours are added next to those on the invoice, which stay approved."""
+        self.company.pan_invoice_approved = True
+        Week = self.env["pan.timesheet.week"].with_user(self.boss)
+        Employee = self.employee_user
+        week = Week.get_week(Employee.id, str(self.day))
+        self.approve(self.one)
+        self.order._create_invoices()
+        waiting = Week.get_week(Employee.id, str(self.day))
+        people = [{"id": Employee.id, "seen": waiting["seen"]}]
+        self.assertFalse(Week.approve_week(week["first"], people)["changed"])
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            self.write_hours(1)
+        self.assertTrue(Week.get_week(Employee.id, str(self.day))["can_reopen"])
+        Week.reopen_week(str(self.day), Employee.id)
+        self.assertEqual(self.one.pan_approval_state, "approved")
+        self.assertEqual(self.two.pan_approval_state, "open")
+        self.write_hours(1)
+        self.assertFalse(Week.get_week(Employee.id, str(self.day))["can_reopen"])
+
+    def credit(self, invoice, quantity):
+        wizard = (
+            self.env["account.move.reversal"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({"journal_id": invoice.journal_id.id})
+        )
+        wizard.refund_moves()
+        wizard.new_move_ids.invoice_line_ids.quantity = quantity
+        wizard.new_move_ids.action_post()
+
+    def test_credit_before_the_option(self):
+        """I08: a credit note for a part, and then only approved hours: nothing is credited twice."""
+        invoice = self.order._create_invoices()
+        invoice.action_post()
+        self.credit(invoice, 2)
+        self.assertEqual(self.item.qty_to_invoice, 2)
+        self.company.pan_invoice_approved = True
+        self.assertEqual((self.item.qty_invoiced, self.item.qty_to_invoice), (6, 0))
+        self.approve(self.one)
+        self.assertEqual(self.item.qty_to_invoice, 0)
+        self.approve(self.two)
+        self.assertEqual(self.item.qty_to_invoice, 2)
+
+    def test_credit_and_reopen(self):
+        """I09: approved hours that the rest of the invoice counts on are not opened."""
+        self.company.pan_invoice_approved = True
+        self.approve(self.one | self.two)
+        invoice = self.order._create_invoices()
+        invoice.action_post()
+        self.credit(invoice, 2)
+        self.assertFalse(self.one.timesheet_invoice_id)
+        with self.assertRaises(UserError) as refused, self.env.cr.savepoint():
+            self.reopen(self.one | self.two)
+        self.assertIn(invoice.name, str(refused.exception))
+        self.assertEqual(self.item.qty_to_invoice, 2)
+        rest = self.item.invoice_lines.move_id.filtered(
+            lambda move: move.move_type == "out_refund"
+        )
+        rest.button_draft()
+        rest.invoice_line_ids.quantity = 8
+        rest.action_post()
+        self.reopen(self.one | self.two)
+        self.assertEqual((self.item.qty_invoiced, self.item.qty_to_invoice), (0, 0))
+
+    def test_uninstall(self):
+        """X10: without this module all hours are delivered again."""
+        self.company.pan_invoice_approved = True
+        self.approve(self.one)
+        self.assertEqual(self.stored_delivered(), 3)
+        uninstall_hook(self.env)
+        self.assertEqual(self.stored_delivered(), 8)
+
+    def stored_delivered(self):
+        """What is in the table, which is all that is left of us after the uninstallation."""
+        self.item.flush_recordset()
+        self.env.cr.execute(
+            "SELECT qty_delivered FROM sale_order_line WHERE id = %s", [self.item.id]
+        )
+        return self.env.cr.fetchone()[0]
+
+    def test_to_approve(self):
+        """I10: the order says which hours wait."""
+        self.assertEqual(self.order.pan_to_approve, 0)
+        self.company.pan_invoice_approved = True
+        self.approve(self.one)
+        self.order.invalidate_recordset()
+        self.assertEqual(self.order.pan_to_approve, 5)
+        found = self.one.search(self.order.action_pan_to_approve()["domain"])
+        self.assertEqual(found, self.two)
 
     def test_other_item(self):
         """I06: Sales moves approved hours to another item, an employee does not."""

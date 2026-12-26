@@ -32,15 +32,33 @@ class AccountAnalyticLine(models.Model):
             )
         )
 
+    def _pan_get_used(self):
+        return super()._pan_get_used() | self._pan_get_billed()
+
+    def _pan_get_billed(self):
+        """The approved hours that an invoice counts on. A credit note for a part takes the link to the invoice off all
+        of them, so there the quantity on the order item says it."""
+        lines = self.sudo()
+        billed = lines.filtered_domain(self._pan_billed_domain())
+        for item, entries in (lines - billed).grouped("so_line").items():
+            if item._pan_is_approved_only() and item._pan_falls_short(entries):
+                billed |= entries
+        return self.browse(billed.ids)
+
     def _pan_check_reopen(self):
-        super()._pan_check_reopen()
-        billed = self.sudo().filtered_domain(self._pan_billed_domain())
+        billed = self._pan_get_billed().sudo()
         if billed:
+            invoices = billed.timesheet_invoice_id or (
+                billed.so_line.invoice_lines.move_id.filtered(
+                    lambda move: (
+                        move.move_type == "out_invoice" and move.state != "cancel"
+                    )
+                )
+            )
             raise UserError(
                 self.env._(
                     "These hours are on invoice %s. Cancel it first.",
-                    ", ".join(
-                        invoice.display_name for invoice in billed.timesheet_invoice_id
-                    ),
+                    ", ".join(invoice.display_name for invoice in invoices),
                 )
             )
+        super()._pan_check_reopen()

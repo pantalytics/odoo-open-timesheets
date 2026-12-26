@@ -9,12 +9,52 @@ class SaleOrderLine(models.Model):
 
     @api.depends(
         "company_id.pan_invoice_approved",
+        "qty_invoiced",
         "analytic_line_ids.pan_approval_state",
         "analytic_line_ids.timesheet_invoice_id.state",
         "analytic_line_ids.timesheet_invoice_id.payment_state",
     )
     def _compute_qty_delivered(self):
         super()._compute_qty_delivered()
+
+    def _prepare_qty_delivered(self):
+        """Never less than what was invoiced, as long as there are hours for it: a credit note for a part takes the
+        link to the invoice off all of the hours, and the order would credit them a second time."""
+        delivered = super()._prepare_qty_delivered()
+        short = self.filtered(
+            lambda item: (
+                item.qty_delivered_method == "timesheet"
+                and item._pan_is_approved_only()
+                and item.qty_invoiced_at_date > delivered[item]
+            )
+        )
+        if short:
+            domain = super()._timesheet_compute_delivered_quantity_domain()
+            worked = short.sudo()._get_delivered_quantity_by_analytic(domain)
+            for item in short:
+                hours = worked.get(item.id or item._origin.id, 0)
+                delivered[item] = max(
+                    delivered[item], min(hours, item.qty_invoiced_at_date)
+                )
+        return delivered
+
+    def _pan_is_approved_only(self):
+        """Whether only the approved hours of this item are invoiced."""
+        return bool(
+            self.company_id.pan_invoice_approved
+            and self.product_id.invoice_policy == "delivery"
+        )
+
+    def _pan_falls_short(self, entries):
+        """Whether the approved hours are enough for what was invoiced, and without these not any more."""
+        self.ensure_one()
+        domain = Domain("project_id", "!=", False) & Domain(self._pan_approved_domain())
+        now, then = (
+            self._get_delivered_quantity_by_analytic(list(d)).get(self.id, 0)
+            for d in (domain, domain & Domain("id", "not in", entries.ids))
+        )
+        invoiced = self.qty_invoiced
+        return then < invoiced - 0.0001 and now >= invoiced - 0.0001
 
     def _timesheet_compute_delivered_quantity_domain(self):
         domain = super()._timesheet_compute_delivered_quantity_domain()
