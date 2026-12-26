@@ -100,6 +100,22 @@ class SaleOrderLine(models.Model):
                 credited[move.reversed_entry_id] += quantity
         return {move: invoices[move] - credited[move] for move in invoices}
 
+    @api.model
+    def _pan_period_domain(self, domain, start, end):
+        """This domain, for the days of a period."""
+        first = [("date", ">=", start)] if start else []
+        last = [("date", "<=", end)] if end else []
+        return [*domain, *first, *last]
+
+    def _pan_has_credit(self):
+        """Whether there is a credit note as Odoo looks for it, to invoice no more than what is left of the total."""
+        return any(
+            move.state == "posted"
+            and move.move_type == "out_refund"
+            and move.reversed_entry_id
+            for move in self.sudo().invoice_lines.move_id
+        )
+
     def _recompute_qty_to_invoice(self, start_date, end_date):
         """What the wizard invoices. Odoo adds up the hours without a link to an invoice. Some of those are on an invoice
         all the same: it was cancelled, the hours were opened, and it was posted again. They are not invoiced twice."""
@@ -109,15 +125,18 @@ class SaleOrderLine(models.Model):
             return
         domain = Domain(items._timesheet_compute_delivered_quantity_domain())
         domain &= Domain("so_line", "in", items.ids)
-        if start_date:
-            domain &= Domain("date", ">=", start_date)
-        if end_date:
-            domain &= Domain("date", "<=", end_date)
         lines = self.env["account.analytic.line"].sudo().search(domain)
-        new = items._pan_add_up(lines - lines._pan_get_on_invoice())
+        lines -= lines._pan_get_on_invoice()
+        everywhere = items._pan_add_up(lines)
+        period = bool(start_date or end_date)
+        lines = lines.filtered_domain(self._pan_period_domain([], start_date, end_date))
+        new = items._pan_add_up(lines)
         for item in items:
             most = item.qty_delivered - item.qty_invoiced
-            if new[item.id] or start_date or end_date:
+            if period and not item._pan_has_credit():
+                # New hours of other days are for another invoice. After a credit note Odoo looks at the total only.
+                most -= everywhere[item.id] - new[item.id]
+            if new[item.id] or period:
                 most = max(most, new[item.id])
             if item.qty_to_invoice > most:
                 status = item.invoice_status

@@ -4,3 +4,4 @@ from . import test_dutch
 from . import test_money
 from . import test_rule
 from . import test_sale
+from . import test_random

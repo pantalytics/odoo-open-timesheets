@@ -78,6 +78,11 @@ msgid "Invoice Approved Hours Only"
 msgstr "Alleen goedgekeurde uren factureren"
 
 #. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_account_move
+msgid "Journal Entry"
+msgstr "Boeking"
+
+#. module: pan_timesheets_sale
 #: model:ir.model,name:pan_timesheets_sale.model_account_move_line
 msgid "Journal Item"
 msgstr "Boekingsregel"

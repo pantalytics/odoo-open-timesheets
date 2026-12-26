@@ -1,11 +1,11 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-from datetime import timedelta
+import logging
 
 from odoo.exceptions import UserError
 from odoo.tests import new_test_user, tagged
 
-from .common import SaleCase
+from .common import RuleCase
 
 # The table of docs/DESIGN.md. What happens, and then delivered, invoiced and to invoice. A letter is an entry that is
 # approved, with its hours; a letter of OPEN is one that nobody approved.
@@ -42,6 +42,26 @@ AS_ODOO = {
     "a period": ("a8 b4 invoice:b", (12, 4, 8)),
     "a period without hours": ("a8 b4 invoice:c", (12, 0, 12)),
     "both periods": ("a8 b4 invoice:b invoice:a", (12, 12, 0)),
+    "opened again, posted again, a period that was invoiced": (
+        "a8 invoice cancel redo:a repost b4 invoice:a",
+        (12, 8, 4),
+    ),
+    "the same, all invoiced": (
+        "a8 invoice cancel redo:a repost b4 invoice:a c1 invoice",
+        (13, 13, 0),
+    ),
+    "the same, a draft for the new hours, the first cancelled": (
+        "a8 invoice cancel redo:a repost b1 draft a4 cancel invoice:a",
+        (13, 13, 0),
+    ),
+    "the same, after a credit note": (
+        "a8 invoice credit=2 cancel redo:a repost b4 invoice:a",
+        (12, 12, 0),
+    ),
+    "partial credit, the first period": (
+        "a8 invoice credit=2 b4 invoice:a",
+        (12, 12, 0),
+    ),
     "correction below zero": ("a8 invoice b-3", (5, 8, -3)),
     "correction credited": ("a8 invoice b-3 invoice", (5, 5, 0)),
     "correction and new hours": ("a8 invoice b-3 c1", (6, 8, -2)),
@@ -121,101 +141,7 @@ INVOICED = {
 
 
 @tagged("post_install", "-at_install")
-class TestRule(SaleCase):
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        (cls.one | cls.two).unlink()
-
-    def play(self, steps, plain, noise=False):
-        """Do this on a new order, in plain Odoo or with the option on. Returns its numbers."""
-        self.company.pan_invoice_approved = not plain and "on" not in steps.split()
-        self.order = self.order.copy()
-        self.order.action_confirm()
-        self.item = self.order.order_line
-        self.task = self.item.task_id
-        self.entries, self.first = {}, self.env["account.move"]
-        for step in steps.split():
-            if noise:
-                self.write_on_order(5, self.get_day("b"))
-            self.do(step, plain)
-        if noise:
-            self.write_on_order(5, self.day)
-        self.env.flush_all()
-        self.env.invalidate_all()
-        item = self.item
-        return item.qty_delivered, item.qty_invoiced, item.qty_to_invoice
-
-    def get_day(self, letter):
-        return self.day - timedelta(days="cba".index(letter.lower()))
-
-    def write_on_order(self, hours, day):
-        return self.write_hours(
-            hours, date=day, task_id=self.task.id, project_id=self.task.project_id.id
-        )
-
-    def do(self, step, plain):
-        name, __, value = step.replace(":", "=").partition("=")
-        if step in ("on", "off"):
-            self.company.pan_invoice_approved = not plain and step == "on"
-        elif name in ("invoice", "draft"):
-            self.do_invoice(name, value, plain)
-        elif name == "credit":
-            self.credit(self.first, float(value))
-        elif name == "cancel":
-            self.first.button_draft()
-            self.first.button_cancel()
-        elif name == "repost":
-            self.first.button_draft()
-            self.first.action_post()
-        elif name == "remove":
-            self.first.unlink()
-        elif name == "approve" and not plain:
-            self.approve(self.entries[value])
-        elif name == "open" and not plain:
-            self.reopen(self.entries[value])
-        elif name == "change":
-            letter, __, hours = value.partition("=")
-            self.entries[letter].unit_amount = float(hours)
-        elif step[0].lower() in "abc" and name not in ("approve", "open"):
-            line = self.write_on_order(float(step[1:]), self.get_day(step[0]))
-            self.entries[step[0]] = line
-            if step[0].islower() and not plain:
-                self.approve(line)
-
-    def do_invoice(self, name, value, plain):
-        """With the wizard, for the period of a letter or for this quantity."""
-        day = value.isalpha() and self.get_day(value)
-        before = self.order.invoice_ids
-        waiting = self.item.timesheet_ids.filtered(
-            lambda line: line.pan_approval_state == "open"
-        )
-        linked = {line: line.timesheet_invoice_id for line in waiting}
-        wizard = self.env["sale.advance.payment.inv"].with_context(
-            active_ids=self.order.ids, active_model="sale.order"
-        )
-        wizard = wizard.create(
-            {
-                "advance_payment_method": "delivered",
-                "date_start_invoice_timesheet": day,
-                "date_end_invoice_timesheet": day,
-            }
-        )
-        try:
-            with self.env.cr.savepoint():
-                wizard.create_invoices()
-        except UserError:
-            return  # nothing to invoice
-        invoice = self.order.invoice_ids - before
-        self.first = self.first or invoice
-        if value and not day:
-            invoice.invoice_line_ids.quantity = float(value)
-        if name == "invoice":
-            invoice.action_post()
-        if self.company.pan_invoice_approved:
-            for line, move in linked.items():
-                self.assertEqual(line.timesheet_invoice_id, move)
-
+class TestRule(RuleCase):
     def test_as_odoo(self):
         """I17: the option behaves as plain Odoo without the open hours."""
         for name, (steps, numbers) in AS_ODOO.items():
@@ -276,6 +202,33 @@ class TestRule(SaleCase):
         self.company.pan_invoice_approved = True
         self.env.flush_all()
         self.assertEqual((self.item.qty_delivered, self.item.qty_to_invoice), (6, 0))
+
+    def test_installed_later_which(self):
+        """I24: only hours the invoice can be made of are marked, and an order to check is named in the log."""
+        from odoo.addons.pan_timesheets_sale.hooks import post_init_hook
+
+        for name, steps, marked, certain in (
+            ("only b invoiced", "a8 b4 invoice:b credit=1", "b", False),
+            ("only a invoiced", "a8 b4 invoice:a credit=1", "a", False),
+            ("all of them", "a8 b4 invoice credit=1", "ab", True),
+            ("credited in full", "a8 b4 invoice:b credit=4", "", True),
+            ("the rest invoiced", "a8 invoice credit=2 invoice:a c8", "", True),
+            ("nothing fits", "a8 b8 invoice=5 credit=1", "", False),
+        ):
+            with self.subTest(name=name):
+                self.play(steps, plain=True)
+                lines = self.task.timesheet_ids.sudo()
+                lines.pan_earlier_invoice_ids = False
+                self.env.flush_all()
+                name = "odoo.addons.pan_timesheets_sale.hooks"
+                with self.assertLogs(name) as log:
+                    logging.getLogger(name).warning("-")  # it wants at least one
+                    post_init_hook(self.env)
+                self.assertEqual(self.order.name in str(log.output), not certain)
+                self.assertEqual(
+                    lines.filtered("pan_earlier_invoice_ids"),
+                    lines.browse().union(*(self.entries[letter] for letter in marked)),
+                )
 
     def test_other_products(self):
         """I20: hours on what is delivered by hand or by milestone are only hours."""
