@@ -154,6 +154,35 @@ class TestSale(SaleCase):
         found = self.one.search(self.order.action_pan_to_approve()["domain"])
         self.assertEqual(found, self.two)
 
+    def test_to_approve_for_sales(self):
+        """I15: a salesperson sees the number, and a link only when these hours are for them to read."""
+        self.company.pan_invoice_approved = True
+        SELLER = "sales_team.group_sale_salesman_all_leads"
+        for name, groups, can_open in (
+            ("none", SELLER, False),
+            ("own", f"{SELLER},hr_timesheet.group_hr_timesheet_user", False),
+            ("all", f"{SELLER},hr_timesheet.group_hr_timesheet_approver", True),
+        ):
+            user = new_test_user(self.env, f"to_approve_{name}", groups=groups)
+            order = self.order.with_user(user)
+            order.invalidate_recordset()
+            with self.subTest(name=name):
+                self.assertEqual(order.pan_to_approve, 8)
+                self.assertEqual(order.pan_can_open_to_approve, can_open)
+                arch = order.get_view(view_type="form")["arch"]
+                self.assertIn("pan_can_open_to_approve", arch)
+
+    def test_lock_reason(self):
+        """I16: invoiced hours say so, approved or not."""
+        self.approve(self.one)
+        lines = self.one | self.two
+        self.assertEqual(lines._pan_get_lock_reasons(), {self.one.id: "Approved"})
+        self.order._create_invoices()
+        self.assertEqual(
+            lines._pan_get_lock_reasons(),
+            {self.one.id: "Invoiced", self.two.id: "Invoiced"},
+        )
+
     def test_other_item(self):
         """I06: Sales moves approved hours to another item, an employee does not."""
         self.approve(self.one)

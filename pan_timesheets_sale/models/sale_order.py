@@ -5,6 +5,9 @@ from collections import defaultdict
 from odoo import fields, models
 from odoo.fields import Domain
 
+# Not the customer, who reads the order in the portal.
+READERS = "sales_team.group_sale_salesman,hr_timesheet.group_hr_timesheet_user"
+
 
 class SaleOrder(models.Model):
     _inherit = "sale.order"
@@ -13,7 +16,12 @@ class SaleOrder(models.Model):
         "Hours to Approve",
         compute="_compute_pan_to_approve",
         compute_sudo=True,
-        groups="hr_timesheet.group_hr_timesheet_user",
+        groups=READERS,
+    )
+    pan_can_open_to_approve = fields.Boolean(
+        compute="_compute_pan_can_open_to_approve",
+        groups=READERS,
+        export_string_translation=False,
     )
 
     def _pan_to_approve_domain(self):
@@ -36,6 +44,15 @@ class SaleOrder(models.Model):
             hours[item.order_id] += total
         for order in self:
             order.pan_to_approve = hours[order] * order.company_id._pan_unit()["factor"]
+
+    def _compute_pan_can_open_to_approve(self):
+        """Whether this user may read all of these hours: a list with some of them would say something else."""
+        Line = self.env["account.analytic.line"]
+        for order in self:
+            domain = order._pan_to_approve_domain()
+            order.pan_can_open_to_approve = Line.has_access("read") and (
+                Line.search_count(domain) == Line.sudo().search_count(domain)
+            )
 
     def action_pan_to_approve(self):
         action = self.action_view_timesheet()

@@ -103,3 +103,14 @@ msgstr "Deze uren staan op factuur %s. Annuleer die eerst."
 #: code:addons/pan_timesheets_sale/models/analytic_line.py:0
 msgid "Hours are linked to an invoice by creating the invoice."
 msgstr "Uren worden aan een factuur gekoppeld door de factuur te maken."
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/analytic_line.py:0
+msgid "Invoiced"
+msgstr "Gefactureerd"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.sale_order_form
+msgid "To Approve"
+msgstr "Goed te keuren"

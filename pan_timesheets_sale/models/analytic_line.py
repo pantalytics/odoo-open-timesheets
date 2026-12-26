@@ -90,6 +90,13 @@ class AccountAnalyticLine(models.Model):
                 billed |= entries
         return self.browse(billed.ids)
 
+    def _pan_get_lock_reasons(self):
+        """Also of open hours: those that were invoiced before the option was turned on are Odoo's to lock."""
+        reasons = super()._pan_get_lock_reasons()
+        billed = self.sudo().filtered_domain(self._pan_billed_domain())
+        billed |= self.browse(reasons)._pan_get_billed()
+        return reasons | dict.fromkeys(billed.ids, self.env._("Invoiced"))
+
     def _pan_check_reopen(self):
         billed = self._pan_get_billed().sudo()
         if billed:

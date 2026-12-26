@@ -7,15 +7,23 @@
         <field name="inherit_id" ref="sale_timesheet.view_order_form_inherit_sale_timesheet" />
         <field name="arch" type="xml">
             <button name="action_view_timesheet" position="after">
-                <button name="action_pan_to_approve" type="object" class="oe_stat_button" icon="fa-check-circle-o" invisible="not pan_to_approve" groups="hr_timesheet.group_hr_timesheet_user">
+                <field name="pan_can_open_to_approve" invisible="1" groups="sales_team.group_sale_salesman,hr_timesheet.group_hr_timesheet_user" />
+                <button name="action_pan_to_approve" type="object" class="oe_stat_button" icon="fa-check-circle-o" invisible="not pan_to_approve or not pan_can_open_to_approve" groups="sales_team.group_sale_salesman,hr_timesheet.group_hr_timesheet_user">
                     <div class="o_stat_info">
                         <span class="o_stat_value">
-                            <field name="pan_to_approve" class="mr4" />
+                            <field name="pan_to_approve" class="mr4" options="{'hide_trailing_zeros': True}" />
                             <field name="timesheet_encode_uom_id" options="{'no_open': True}" />
                         </span>
                         <span class="o_stat_text">To Approve</span>
                     </div>
                 </button>
+                <div class="pan_to_approve d-flex flex-column justify-content-center px-2 small lh-sm text-muted" invisible="not pan_to_approve or pan_can_open_to_approve" groups="sales_team.group_sale_salesman,hr_timesheet.group_hr_timesheet_user">
+                    <span class="text-nowrap">
+                        <field name="pan_to_approve" class="mr4" options="{'hide_trailing_zeros': True}" />
+                        <field name="timesheet_encode_uom_id" options="{'no_open': True}" />
+                    </span>
+                    <div>To Approve</div>
+                </div>
             </button>
         </field>
     </record>

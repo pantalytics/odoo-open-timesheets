@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 14:42+0000\n"
-"PO-Revision-Date: 2026-12-26 14:42+0000\n"
+"POT-Creation-Date: 2026-12-26 16:51+0000\n"
+"PO-Revision-Date: 2026-12-26 16:51+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -51,6 +51,12 @@ msgid "Display Name"
 msgstr ""
 
 #. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/analytic_line.py:0
+msgid "Hours are linked to an invoice by creating the invoice."
+msgstr ""
+
+#. module: pan_timesheets_sale
 #: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.res_config_settings_view
 msgid "Hours that are not approved are not invoiced"
 msgstr ""
@@ -77,6 +83,12 @@ msgid "Invoice Approved Hours Only"
 msgstr ""
 
 #. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/analytic_line.py:0
+msgid "Invoiced"
+msgstr ""
+
+#. module: pan_timesheets_sale
 #: model:ir.model,name:pan_timesheets_sale.model_account_move_line
 msgid "Journal Item"
 msgstr ""
@@ -95,4 +107,9 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_timesheets_sale/models/analytic_line.py:0
 msgid "These hours are on invoice %s. Cancel it first."
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.sale_order_form
+msgid "To Approve"
 msgstr ""
