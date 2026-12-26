@@ -2,6 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
+from odoo.tools import format_date
 
 from ..tools import fingerprint
 from .guard import is_own, own
@@ -69,7 +70,7 @@ class AccountAnalyticLine(models.Model):
             self.env._(
                 "The hours of %(employee)s on %(date)s are approved. Reopen them first.",
                 employee=self.employee_id.name,
-                date=fields.Date.to_string(self.date),
+                date=format_date(self.env, self.date),
             )
         )
 
@@ -165,8 +166,14 @@ class AccountAnalyticLine(models.Model):
         )
         return lines
 
+    def _pan_get_used(self):
+        """Those of these approved hours that something counts on, such as an invoice: they are not opened again."""
+        return self.browse()
+
     def _pan_check_reopen(self):
-        """Raise when these approved hours were used for something that counts on them."""
+        """Raise when any of these approved hours was used."""
+        if self._pan_get_used():
+            raise UserError(self.env._("These hours were used and stay approved."))
 
     def action_pan_approve(self):
         self.check_access("read")

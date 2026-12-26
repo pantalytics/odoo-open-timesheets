@@ -178,6 +178,47 @@ class TestApproval(TimesheetCase):
         self.admin.user_id.company_ids |= other
         self.assertIsNone(self.team_row(self.admin, carl))
 
+    def test_weeks_of_two_companies(self):
+        """A15: a company whose week starts on Sunday is approved from Sunday, also next to one that starts on Monday."""
+        other = self.env["res.company"].create(
+            {"name": "Sunday", "pan_week_start": "7"}
+        )
+        self.boss.user_id.company_ids += other
+        carl = self.make_person(
+            "Carl",
+            company_id=other.id,
+            pan_timesheet_approver_id=self.boss.user_id.id,
+            resource_calendar_id=self.calendar_of([], company_id=other.id).id,
+        )
+        project = self.make_project("Sunday", company_id=other.id)
+        first = self.Line.with_context(allowed_company_ids=other.ids).create(
+            {
+                "employee_id": carl.id,
+                "project_id": project.id,
+                "date": "2030-01-06",
+                "unit_amount": 2,
+            }
+        )
+        self.write_hours(self.ann, MON, 8)
+        Week = self.week(self.boss).with_context(
+            allowed_company_ids=[self.company.id, other.id]
+        )
+        team = Week.get_team(str(MON))
+        rows = {row["name"]: row for row in team["people"]}
+        self.assertEqual((team["first"], rows["Ann"]["first"]), (str(MON), str(MON)))
+        self.assertEqual(rows["Carl"]["first"], "2030-01-06")
+        self.assertEqual(rows["Carl"]["value"], 2)
+        people = [
+            {"id": row["id"], "seen": row["seen"], "first": row["first"]}
+            for row in (rows["Ann"], rows["Carl"])
+        ]
+        self.assertEqual(Week.approve_week(team["first"], people)["approved"], 2)
+        self.assertEqual(first.pan_approval_state, "approved")
+        closed = self.env["pan.timesheet.approval"].search(
+            [("employee_id", "=", carl.id)]
+        )
+        self.assertEqual(str(closed.date_from), "2030-01-06")
+
     def test_left(self):
         """Somebody who left still has hours to approve."""
         self.write_hours(self.ann, MON, 8)

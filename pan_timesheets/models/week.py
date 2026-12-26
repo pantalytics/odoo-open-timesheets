@@ -25,7 +25,7 @@ class TimesheetWeek(models.AbstractModel):
     @api.model
     def get_week(self, employee_id=False, day=False):
         employee = self._get_employee(employee_id)
-        first, last = week_of(self.env, day)
+        first, last = week_of(employee.company_id or self.env.company, day)
         week = {
             "first": str(first),
             "last": str(last),
@@ -48,6 +48,7 @@ class TimesheetWeek(models.AbstractModel):
         days = days_between(first, last)
         is_own = employee.user_id == self.env.user
         can_approve = bool(employee._pan_get_approvable())
+        approved = lines.filtered(lambda line: line.pan_approval_state == "approved")
         return {
             **week,
             "employee": {"id": employee.id, "name": employee.name},
@@ -68,6 +69,8 @@ class TimesheetWeek(models.AbstractModel):
             ),
             "empty": fingerprint(lines.browse()),
             "can_approve": can_approve,
+            "can_reopen": can_approve
+            and bool(closed or approved - approved._pan_get_used()),
             "state": self._get_state(lines, closed, days),
             "approvals": [
                 {
@@ -96,50 +99,9 @@ class TimesheetWeek(models.AbstractModel):
         )
         changed = fingerprint(current) != seen
         if not changed:
-            wanted = self._read_values(employee, lines)
-            if set(wanted["known"]) - set(current.ids):
-                raise UserError(self.env._("These hours are not there any more."))
+            wanted = self._read_values(employee, lines, current)
             self._write_cell(employee, project_id, task_id, day, current, wanted)
         return {"changed": changed, "week": self.get_week(employee.id, day)}
-
-    @api.model
-    def copy_last_week(self, employee_id, day):
-        """The hours of the week before, where this week has none. So a second time adds nothing."""
-        employee = self._get_employee(employee_id)
-        if not employee:
-            raise UserError(self.env._("There is no employee for your user."))
-        self.env["pan.timesheet.lock"]._touch(employee)
-        first, last = week_of(self.env, day)
-        week = timedelta(days=7)
-        taken = {
-            (line.date, line.project_id.id, line.task_id.id)
-            for line in self._search_lines(employee, first, last)
-        }
-        closed = self.env["pan.timesheet.approval"]._get_closed_days(
-            employee, first, last
-        )[employee.id]
-        contract = employee._pan_expected_hours(first, last)[employee.id]
-        previous = self._search_lines(employee, first - week, last - week).filtered(
-            lambda line: line.pan_approval_state != "time_off" and line.unit_amount
-        )
-        usable = self._get_usable(previous)
-        values = [
-            {
-                "employee_id": employee.id,
-                "project_id": line.project_id.id,
-                "task_id": line.task_id.id,
-                "date": line.date + week,
-                "name": line.name,
-                "unit_amount": line.unit_amount,
-            }
-            for line in previous.sorted("id")
-            if (line.project_id.id, line.task_id.id) in usable
-            and line.date + week not in closed
-            and (contract is None or contract.get(line.date + week))
-            and (line.date + week, line.project_id.id, line.task_id.id) not in taken
-        ]
-        self.env["account.analytic.line"].create(values)
-        return {"copied": len(values), "week": self.get_week(employee.id, first)}
 
     # Who
 
@@ -211,6 +173,43 @@ class TimesheetWeek(models.AbstractModel):
             and (not line.task_id or line.task_id.id in tasks._ids)
         }
 
+    @api.model
+    def _get_locked(self, lines):
+        """The entries among these that this user cannot change here: approved, made of leave, or on a project or task
+        they do not see any more."""
+        locked = lines.filtered(
+            lambda line: line._is_readonly() or line.pan_approval_state == "time_off"
+        )
+        mine = self.env["account.analytic.line"].browse(lines.ids)
+        locked |= lines - mine._filtered_access("write").sudo()
+        for name in ("project_id", "task_id"):
+            places = self.env[lines[name]._name].browse(lines[name].ids)
+            seen = set(places._filtered_access("read").ids)
+            locked |= lines.filtered(
+                lambda line, name=name, seen=seen: (
+                    line[name] and line[name].id not in seen
+                )
+            )
+        return locked
+
+    @api.model
+    def _can_add(self, project, task):
+        """Whether this user can write new hours here, as ``_check_project`` and Odoo itself decide."""
+        project = self.env["project.project"].browse(project.id)
+        task = self.env["project.task"].browse(task.id or [])
+        return bool(
+            project.has_access("read")
+            and project.active
+            and project.allow_timesheets
+            and not project.is_template
+            and (
+                not task
+                or task.has_access("read")
+                # Of project_timesheet_holidays: Odoo writes the hours there.
+                and not ("is_timeoff_task" in task and task.is_timeoff_task)
+            )
+        )
+
     # Reading
 
     @api.model
@@ -265,11 +264,14 @@ class TimesheetWeek(models.AbstractModel):
     @api.model
     def _get_rows(self, employee, lines, first, unit, suggest):
         rows = {}
+        locked = self._get_locked(lines)
         by_cell = defaultdict(lines.browse)
         for line in lines:
             by_cell[(line.project_id, line.task_id, line.date)] |= line
         for (project, task, day), entries in by_cell.items():
-            row = rows.setdefault((project, task), self._new_row(project, task))
+            if (project, task) not in rows:
+                rows[project, task] = self._new_row(project, task)
+            row = rows[project, task]
             row["cells"][str(day)] = {
                 "value": sum(entries.mapped("unit_amount")) * unit["factor"],
                 "seen": fingerprint(entries),
@@ -278,8 +280,7 @@ class TimesheetWeek(models.AbstractModel):
                         "id": line.id,
                         "value": line.unit_amount * unit["factor"],
                         "name": "" if line.name == "/" else line.name or "",
-                        "locked": line._is_readonly()
-                        or line.pan_approval_state == "time_off",
+                        "locked": line in locked,
                         "state": line.pan_approval_state,
                     }
                     for line in entries
@@ -308,32 +309,39 @@ class TimesheetWeek(models.AbstractModel):
         return {
             "project": {"id": project.id, "name": project.sudo().display_name},
             "task": task.id and {"id": task.id, "name": task.sudo().display_name},
+            "locked": not self._can_add(project, task),
             "cells": {},
         }
 
     # Writing
 
     @api.model
-    def _read_values(self, employee, lines):
+    def _read_values(self, employee, lines, current):
         """What the screen sent, in hours. It is checked here, whatever the screen did."""
         unit = employee.company_id._pan_unit()
+        stored = {line.id: line.unit_amount for line in current}
         known, new, total = {}, [], 0
         for line in lines:
             value = line.get("value") or 0
             if isinstance(value, bool) or not isinstance(value, int | float):
                 raise UserError(self.env._("Type a number of hours."))
             hours = value / unit["factor"]
-            if not 0 <= hours <= MAX_HOURS:  # also refuses NaN
+            line_id = line.get("id")
+            if line_id and line_id not in stored:
+                raise UserError(self.env._("These hours are not there any more."))
+            # A correction below zero, made in a list, stays as it is.
+            same = line_id and abs(hours - stored[line_id]) < 0.0001
+            if not same and not 0 <= hours <= MAX_HOURS:  # also refuses NaN
                 raise UserError(self.env._("Type 0 to 24 hours for one day."))
             total += hours
-            values = {
-                "unit_amount": hours,
-                "name": str(line.get("name") or "").strip() or "/",
-            }
-            if line.get("id"):
-                known[line["id"]] = values
+            name = str(line.get("name") or "").strip()
+            values = {"unit_amount": hours, "name": name or "/"}
+            if line_id:
+                known[line_id] = values
             elif hours:
                 new.append(values)
+            elif name:
+                raise UserError(self.env._("Type a number of hours."))
         if total > MAX_HOURS + 0.001:
             raise UserError(self.env._("Type 0 to 24 hours for one day."))
         return {"known": known, "new": new}
@@ -341,13 +349,16 @@ class TimesheetWeek(models.AbstractModel):
     @api.model
     def _write_cell(self, employee, project_id, task_id, day, current, wanted):
         Line = self.env["account.analytic.line"]
+        locked = self._get_locked(current)
         for line in Line.browse(current.ids):
             values = wanted["known"].get(line.id)
             stored = line.sudo()
-            if values is None and (
-                stored._is_readonly() or stored.pan_approval_state == "time_off"
-            ):
-                continue
+            if stored in locked:
+                if values is None:
+                    continue
+                # Approved hours say so themselves.
+                stored._pan_check_open()
+                raise UserError(self.env._("You cannot change these hours."))
             if not values or not values["unit_amount"]:
                 line.unlink()
                 continue

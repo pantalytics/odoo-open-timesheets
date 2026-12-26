@@ -1,5 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
@@ -16,7 +18,8 @@ class TimesheetWeek(models.AbstractModel):
         """Everybody this user approves, with their week."""
         if not self.env.user.has_group(APPROVER):
             raise AccessError(self.env._("You do not approve timesheets."))
-        first, last = week_of(self.env, day)
+        company = self.env.company
+        first, last = week_of(company, day)
         Employee = self.env["hr.employee"].sudo()
         mine = Employee._pan_approvable_domain()
         employees = Employee.with_user(self.env.user).sudo().search(mine)
@@ -24,8 +27,24 @@ class TimesheetWeek(models.AbstractModel):
         left = Employee.with_context(active_test=False).search(
             mine & Domain("active", "=", False)
         )
-        employees |= self._search_lines(left, first, last).employee_id
-        employees = employees.sorted(lambda e: (e.name or "").lower())
+        week = timedelta(days=7)
+        employees |= self._search_lines(left, first - week, last + week).employee_id
+        people = []
+        for company, group in employees.grouped("company_id").items():
+            # A company whose weeks start on another day has its own, the one that is most in this one.
+            people += self._get_people(
+                group, *week_of(company, first + timedelta(days=3))
+            )
+        return {
+            "first": str(first),
+            "last": str(last),
+            "today": str(fields.Date.context_today(self)),
+            "people": sorted(people, key=lambda person: (person["name"] or "").lower()),
+        }
+
+    @api.model
+    def _get_people(self, employees, first, last):
+        """The week of these employees of one company."""
         lines = self._search_lines(employees, first, last)
         by_employee = lines.grouped("employee_id")
         contract = self._get_contract(employees, first, last, lines)
@@ -33,16 +52,20 @@ class TimesheetWeek(models.AbstractModel):
             employees, first, last
         )
         days = days_between(first, last)
-        units = {company: company._pan_unit() for company in employees.company_id}
+        unit = employees.company_id._pan_unit()
         people = []
         for employee in employees:
             entries = by_employee.get(employee, lines.browse())
-            unit = units[employee.company_id]
+            if not entries and not employee.active:
+                continue
             expected = contract[employee.id]
             people.append(
                 {
                     "id": employee.id,
                     "name": employee.name,
+                    "has_approver": bool(employee._pan_get_approver()),
+                    "first": str(first),
+                    "last": str(last),
                     "unit": unit["name"],
                     "value": sum(entries.mapped("unit_amount")) * unit["factor"],
                     "expected": None
@@ -54,32 +77,39 @@ class TimesheetWeek(models.AbstractModel):
                     **self._get_waiting(entries),
                 }
             )
-        return {
-            "first": str(first),
-            "last": str(last),
-            "today": str(fields.Date.context_today(self)),
-            "people": people,
-        }
+        return people
 
     @api.model
     def approve_week(self, day, people):
-        """Approve the week of these people: ``{id, seen}`` each. Whose hours are not as they were seen is left out and
-        named."""
-        first, last = week_of(self.env, day)
-        last = min(last, fields.Date.context_today(self))
+        """Approve the week of these people: ``{id, seen}`` each, with the ``first`` day of the week that was shown when
+        it is another one. Whose hours are not as they were seen is left out and named."""
+        today = fields.Date.context_today(self)
         employees = (
             self.env["hr.employee"].sudo().browse(p["id"] for p in people).exists()
         )
         employees._pan_check_can_approve()
         self.env["pan.timesheet.lock"]._touch(employees)
-        seen = {p["id"]: p["seen"] for p in people}
-        lines = self._search_lines(employees, first, last).grouped("employee_id")
-        approved, changed = 0, []
-        for employee in employees:
-            waiting = self._get_open(
-                lines.get(employee, self.env["account.analytic.line"])
+        by_id = {p["id"]: p for p in people}
+        weeks = {
+            employee: week_of(
+                employee.company_id, by_id[employee.id].get("first") or day
             )
-            if fingerprint(waiting) != seen[employee.id]:
+            for employee in employees
+        }
+        lines = self.env["account.analytic.line"]
+        if weeks:
+            starts, ends = zip(*weeks.values(), strict=True)
+            lines = self._search_lines(employees, min(starts), max(ends))
+        by_employee = lines.grouped("employee_id")
+        approved, changed = 0, []
+        for employee, (first, last) in weeks.items():
+            last = min(last, today)
+            waiting = self._get_open(
+                by_employee.get(employee, lines.browse()).filtered(
+                    lambda line, first=first, last=last: first <= line.date <= last
+                )
+            )
+            if fingerprint(waiting) != by_id[employee.id]["seen"]:
                 changed.append(employee.name)
             elif waiting:
                 waiting.sudo(False)._pan_approve()
@@ -89,10 +119,15 @@ class TimesheetWeek(models.AbstractModel):
 
     @api.model
     def reopen_week(self, day, employee_id):
-        first, last = week_of(self.env, day)
+        """Open the week again. Hours that were used, such as on an invoice, stay approved: what was forgotten can still
+        be added next to them."""
         employee = self.env["hr.employee"].sudo().browse(employee_id).exists()
         employee._pan_check_can_approve()
         self.env["pan.timesheet.lock"]._touch(employee)
-        self._search_lines(employee, first, last).sudo(False)._pan_reopen()
+        first, last = week_of(employee.company_id, day)
+        lines = self._search_lines(employee, first, last).filtered(
+            lambda line: line.pan_approval_state == "approved"
+        )
+        (lines - lines._pan_get_used()).sudo(False)._pan_reopen()
         self.env["pan.timesheet.approval"]._open(employee, first, last)
         return True

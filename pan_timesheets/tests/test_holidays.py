@@ -5,6 +5,8 @@ from odoo.tests import tagged
 
 from .common import MON, TUE, TimesheetCase
 
+MON_KEY = str(MON)
+
 
 @tagged("post_install", "-at_install")
 class TestHolidays(TimesheetCase):
@@ -75,6 +77,16 @@ class TestHolidays(TimesheetCase):
         self.assertFalse(entry.exists())
         week = self.week(self.ann).get_week()
         self.assertEqual(sum(day["expected"] for day in week["days"]), 40)
+
+    def test_leave_in_the_week(self):
+        """W22: the line of time off is shown, but not to type in: Odoo refuses every entry there."""
+        if "holiday_id" not in self.Line:
+            return
+        entry = self.Line.search([("holiday_id", "=", self.leave(MON).id)])
+        week = self.week(self.ann).get_week()
+        [row] = [r for r in week["rows"] if r["project"]["id"] == entry.project_id.id]
+        self.assertTrue(row["locked"])
+        self.assertTrue(all(line["locked"] for line in row["cells"][MON_KEY]["lines"]))
 
     def test_closing_day(self):
         """A public holiday in an approved week."""

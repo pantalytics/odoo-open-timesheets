@@ -1,0 +1,74 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from datetime import timedelta
+
+from odoo import api, models
+from odoo.exceptions import UserError
+
+from ..tools import fingerprint, week_of
+
+
+class TimesheetWeek(models.AbstractModel):
+    _inherit = "pan.timesheet.week"
+
+    @api.model
+    def copy_last_week(self, employee_id, day):
+        """The hours of the week before, on the days of this week that have none. So a second time adds nothing."""
+        employee = self._get_employee(employee_id)
+        if not employee:
+            raise UserError(self.env._("There is no employee for your user."))
+        self.env["pan.timesheet.lock"]._touch(employee)
+        first, last = week_of(employee.company_id, day)
+        week = timedelta(days=7)
+        taken = set(
+            self._search_lines(employee, first, last)
+            .filtered("unit_amount")
+            .mapped("date")
+        )
+        closed = self.env["pan.timesheet.approval"]._get_closed_days(
+            employee, first, last
+        )[employee.id]
+        contract = employee._pan_expected_hours(first, last)[employee.id]
+        # A correction below zero belongs to the hours it corrects, not to the week after.
+        previous = self._search_lines(employee, first - week, last - week).filtered(
+            lambda line: line.pan_approval_state != "time_off" and line.unit_amount > 0
+        )
+        usable = self._get_usable(previous)
+        lines = self.env["account.analytic.line"].create(
+            [
+                {
+                    "employee_id": employee.id,
+                    "project_id": line.project_id.id,
+                    "task_id": line.task_id.id,
+                    "date": line.date + week,
+                    "name": line.name,
+                    "unit_amount": line.unit_amount,
+                }
+                for line in previous.sorted("id")
+                if (line.project_id.id, line.task_id.id) in usable
+                and line.date + week not in closed
+                and line.date + week not in taken
+                and (contract is None or contract.get(line.date + week))
+            ]
+        )
+        return {
+            "copied": len(lines),
+            "undo": {"ids": lines.ids, "seen": fingerprint(lines.sudo())},
+            "week": self.get_week(employee.id, first),
+        }
+
+    @api.model
+    def undo_copy(self, employee_id, day, ids, seen):
+        """Delete what was copied. Nothing happens when somebody changed any of it since."""
+        employee = self._get_employee(employee_id)
+        if not employee:
+            raise UserError(self.env._("There is no employee for your user."))
+        self.env["pan.timesheet.lock"]._touch(employee)
+        first, last = week_of(employee.company_id, day)
+        lines = self._search_lines(employee, first, last).filtered(
+            lambda line: line.id in ids
+        )
+        changed = len(lines) != len(ids) or fingerprint(lines) != seen
+        if not changed:
+            lines.sudo(False).unlink()
+        return {"changed": changed, "week": self.get_week(employee.id, first)}

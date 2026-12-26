@@ -12,3 +12,4 @@ from . import timer
 from . import ir_http
 from . import week
 from . import week_approve
+from . import week_copy
