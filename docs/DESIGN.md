@@ -95,7 +95,7 @@ The simplest that a small company expects. Changing one is a change to this list
 | Contract hours | By the working hours valid that day (the versions of the employee) in the employee's time zone, minus time off. Nothing before the first version or outside the contract. Who has no working hours set has nothing to compare |
 | Reminder to an employee | When a week or month ended with less than the contract. The first one is for the period in which it was turned on |
 | Reminder to an approver | One mail with everybody who has hours waiting. Whose hours nobody can approve, because there is no approver or manager with the right, or that user is archived, go to the Timesheets Administrators of the company |
-| Reminder at | 8:00 on the clock of the company, some days after the end. A missed run sends only the last period. Days that fall between two periods, after another first day of the week, are added to the next. After another setting the next mail is about the period after the last one that was mailed, so nothing is skipped or mailed twice |
+| Reminder at | 8:00 on the clock of the company, some days after the end. A mail starts on the day after the last one that was mailed about, also after another setting or a run that was missed: one mail, and never more than 31 days back. Turning it off keeps that day. Turning it on starts with the period that is running, or later when those days were mailed about already |
 | Invoicing | Only for services invoiced on delivered timesheets, by [one rule](#what-an-order-delivers-and-invoices). The order says how many hours wait for approval, to every salesperson who may read it; a link only for who may read all those hours |
 | The link from hours to an invoice | Only made by invoicing, never by hand. Opening or changing hours, or another order item, lets go of an invoice that was cancelled; that it was there is kept in Earlier Invoices, so posting it again counts them once. Only an invoice of the same order item counts |
 | Sales order item of open hours | An employee may choose it for their own hours, as in Odoo |
@@ -129,6 +129,7 @@ change nothing.
 | 8 | Cancel; post it again | 8, 0, 8; 8, 8, 0 |
 | 8 | Cancel, invoice again, post the first again | 8, 16, -8 |
 | 8 and 4 | Invoice the period of the 4 | 12, 4, 8 |
+| 8, later 4 | Cancel, open, approve, post again; invoice the period of the 8: nothing | 12, 8, 4 |
 | 8, later -3 | Invoice before the correction | 5, 8, -3 |
 
 | Open hours that were invoiced | Ours | Odoo, that counts all hours |
@@ -147,8 +148,12 @@ change nothing.
 | The same, changed to 12 before that | 8, 8, 0; approved 12, 8, 4 | 12, 8, 4 |
 
 Which hours were on which invoice is written down when a link goes (`pan_earlier_invoice_ids`) and not worked out from the
-quantities afterwards. At the installation of `pan_timesheets_sale` it is written down once for invoices with a credit
-note, where Odoo took the link away.
+quantities afterwards. At the installation of `pan_timesheets_sale` it is worked out once for invoices with a credit
+note, where Odoo took the link away: the hours without a link that were there, never more than the invoice was for. When
+those do not add up to it exactly, the first ones that fit are taken and the log names the order, to check by hand.
+
+An invoice for a period is for the new hours in it, and not for new hours of other days. After a credit note Odoo looks at
+the total that is left instead, and so do we. Next to the tables, `test_random.py` compares random series with Odoo.
 
 ## For the modules that connect
 

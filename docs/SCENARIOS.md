@@ -151,7 +151,7 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | R06 | Company | Every month, 3 days after the end | On the 3rd, at 8:00 of the company | must | unit |
 | R07 | Company | Turns it on today | No mail about last week * | must | unit |
 | R08 | Company | Has another company with it off | Nothing there | must | unit |
-| R09 | Job | Was down for a month | Only the last period * | | unit |
+| R09 | Job | Was down for weeks | One mail about all days since the last one, 31 at most * | | unit |
 | R10 | Job | One company fails | The others get theirs | must | unit |
 | R11 | Reader | Has a user with the same address as the employee | One message, counted where it leaves the server | must | unit |
 | R12 | Reader | Works for two companies | The link opens the company it is about | must | unit, E28 |
@@ -161,6 +161,8 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | R16 | Company | Changes the first day of the week | No day falls between two reminders | | unit |
 | R17 | Approver | Has people with only entries of 0 hours | No mail | | unit |
 | R18 | Company | Changes the settings while a mail is still to come, or after it went | The period that waits is still mailed, and no days twice * | must | unit |
+| R19 | Company | Changes to a shorter wait after a long one | The weeks between are in the next mail * | must | unit |
+| R20 | Company | Turns it off, changes it, and turns it on | No days twice, and none from before it was turned on * | must | unit |
 
 ## Invoicing (pan_timesheets_sale)
 
@@ -189,6 +191,8 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | I21 | Employee | Moves hours of a cancelled invoice to another order | They are new there; the first invoice posted again does not count for the second | must | unit |
 | I22 | Salesperson | Cancels an invoice with hours that are open | They wait for approval again on the order | | unit |
 | I23 | Salesperson | Creates an invoice while all hours wait for approval | Says how many hours wait; otherwise the message of Odoo | must | unit, E33 |
+| I24 | Company | Installs this with credited invoices for a period or a lower quantity | Only hours that fit those invoices are marked; an order that is not certain is in the log | must | unit |
+| I25 | Anybody | Does all of this in a random order | The numbers of Odoo after every step; open hours never on a new invoice, approved ones once | must | unit: 4 series on every run, more by hand |
 
 ## Around it
 
