@@ -1,0 +1,228 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import math
+
+import pytz
+
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+
+from .reminder import USER
+
+# A timer that ran longer was probably forgotten.
+ASK_AFTER = 10
+
+
+class TimesheetTimer(models.Model):
+    """The timer of a user: one, as the database knows. It becomes hours when it stops, in the same transaction.
+
+    Nobody reads or writes the records over RPC, only through the methods without an underscore. These work for the
+    user who calls them and nobody else.
+    """
+
+    _name = "pan.timesheet.timer"
+    _description = "Timesheet Timer"
+
+    user_id = fields.Many2one(
+        "res.users", required=True, ondelete="cascade", readonly=True
+    )
+    employee_id = fields.Many2one("hr.employee", required=True, ondelete="cascade")
+    # Deleting a project does not take the time along: the user chooses another one.
+    project_id = fields.Many2one("project.project", ondelete="set null")
+    task_id = fields.Many2one("project.task", ondelete="set null")
+    name = fields.Char("Description")
+    started_on = fields.Datetime(required=True)
+
+    _user_uniq = models.Constraint(
+        "UNIQUE(user_id)", "There is a timer running already."
+    )
+
+    # What the screen calls
+
+    @api.model
+    def get_timer(self):
+        """The timer of this user, or False. ``seconds`` is by the clock of the server."""
+        timer = self._get_mine()
+        if not timer:
+            return False
+        return {
+            "id": timer.id,
+            "project": timer.project_id.id
+            and {"id": timer.project_id.id, "name": timer.project_id.display_name},
+            "task": timer.task_id.id
+            and {"id": timer.task_id.id, "name": timer.task_id.display_name},
+            "name": timer.name or "",
+            "seconds": timer._get_seconds(),
+        }
+
+    @api.model
+    def start_timer(self, project_id=False, task_id=False, name=False, seen=False):
+        """Start one. ``seen`` is the timer this screen shows: that one is stopped first, and its hours written.
+
+        When another one runs, somebody started it in another tab: nothing happens and the screen shows it.
+        """
+        self._get_mine()  # refuses who has no timesheets
+        employee = self._get_employee(project_id, task_id)
+        self.env["pan.timesheet.lock"]._touch(employee)
+        running = self._get_mine()
+        if running.id != (seen or False):
+            return self._answer(changed=True)
+        project, task = self.env["pan.timesheet.week"]._check_project(
+            project_id, task_id, optional=True
+        )
+        if running:
+            if running._get_seconds() > ASK_AFTER * 3600:
+                return self._answer(ask=True)
+            running._book()
+        self.sudo().create(
+            {
+                "user_id": self.env.uid,
+                "employee_id": employee.id,
+                "project_id": project.id,
+                "task_id": task.id,
+                "name": (name or "").strip(),
+                "started_on": fields.Datetime.now(),
+            }
+        )
+        return self._answer()
+
+    @api.model
+    def update_timer(self, timer_id, project_id=False, task_id=False, name=False):
+        timer = self._get_mine()
+        if timer.id != timer_id:
+            return self._answer(changed=True)
+        project, task = self.env["pan.timesheet.week"]._check_project(
+            project_id, task_id, optional=True
+        )
+        timer.write(
+            {
+                "project_id": project.id,
+                "task_id": task.id,
+                "name": (name or "").strip(),
+            }
+        )
+        return self._answer()
+
+    @api.model
+    def stop_timer(self, timer_id, hours=None):
+        """Write the hours. The timer keeps running when that is refused: the error undoes everything."""
+        timer = self._get_mine()
+        if timer:
+            self.env["pan.timesheet.lock"]._touch(timer.employee_id)
+        if timer.id != timer_id:
+            return self._answer(changed=True)
+        if hours is None and timer._get_seconds() > ASK_AFTER * 3600:
+            return self._answer(ask=True)
+        timer._book(hours)
+        return self._answer()
+
+    @api.model
+    def discard_timer(self, timer_id):
+        timer = self._get_mine()
+        if timer.id != timer_id:
+            return self._answer(changed=True)
+        timer.unlink()
+        return self._answer()
+
+    # Behind it
+
+    @api.model
+    def _get_mine(self):
+        if not self.env.user.has_group(USER):
+            raise AccessError(self.env._("You have no access to timesheets."))
+        return self.sudo().search([("user_id", "=", self.env.uid)])
+
+    @api.model
+    def _answer(self, **flags):
+        """What the screen shows next, told to the other tabs of this user too."""
+        timer = self.get_timer()
+        if not flags:
+            self.env.user._bus_send("pan_timesheets.timer", {"timer": timer})
+        return {"timer": timer, "changed": False, "ask": False, **flags}
+
+    @api.model
+    def _get_employee(self, project_id, task_id):
+        """Who works: the employee of this user in the company of the project, as Odoo chooses it for an entry."""
+        employees = self.env.user.sudo().with_context(active_test=True).employee_ids
+        task = self.env["project.task"].sudo().browse(task_id or [])
+        project = self.env["project.project"].sudo().browse(project_id or [])
+        company = task.company_id or project.company_id or self.env.company
+        employee = (
+            employees.filtered(lambda e: e.company_id == company)
+            or employees.filtered(lambda e: e.company_id == self.env.company)
+            or employees
+        )[:1]
+        if not employee:
+            raise UserError(self.env._("There is no employee for your user."))
+        return employee
+
+    def _get_seconds(self):
+        self.ensure_one()
+        return max(0, (fields.Datetime.now() - self.started_on).total_seconds())
+
+    def _get_hours(self):
+        """Whole minutes, up to the next step of the company and at least its minimum."""
+        company = self.employee_id.company_id
+        minutes = max(1, math.ceil(self._get_seconds() / 60), company.pan_timer_minimum)
+        step = company.pan_timer_rounding
+        if step:
+            minutes = math.ceil(minutes / step) * step
+        return minutes / 60
+
+    def _get_day(self):
+        zone = pytz.timezone(
+            self.user_id.tz or self.sudo().employee_id.resource_id.tz or "UTC"
+        )
+        return pytz.utc.localize(self.started_on).astimezone(zone).date()
+
+    def _book(self, hours=None, uninstall=False):
+        """Turn the timer into hours, with the rights of its user."""
+        self.ensure_one()
+        timer = self.sudo()
+        if not timer.project_id:
+            raise UserError(
+                self.env._("Choose a project first. The timer keeps running.")
+            )
+        if hours is None:
+            hours = timer._get_hours()
+        elif not 0 < hours <= 24:
+            raise UserError(self.env._("Choose more than 0 and at most 24 hours."))
+        user = timer.user_id
+        Line = (
+            self.env["account.analytic.line"]
+            .with_user(user)
+            .with_context(allowed_company_ids=user.company_ids.ids)
+        )
+        if not uninstall:
+            Line.env["pan.timesheet.week"]._check_project(
+                timer.project_id.id, timer.task_id.id
+            )
+        day = timer._get_day()
+        entry = Line.browse()
+        if not timer.name:
+            entry = Line.search(
+                [
+                    ("employee_id", "=", timer.employee_id.id),
+                    ("project_id", "=", timer.project_id.id),
+                    ("task_id", "=", timer.task_id.id),
+                    ("date", "=", day),
+                    ("name", "=", "/"),
+                    ("pan_approval_state", "=", "open"),
+                ],
+                limit=1,
+            ).filtered(lambda line: not line.readonly_timesheet)
+        if entry:
+            entry.write({"unit_amount": entry.unit_amount + hours})
+        else:
+            entry = Line.create(
+                {
+                    "employee_id": timer.employee_id.id,
+                    "project_id": timer.project_id.id,
+                    "task_id": timer.task_id.id,
+                    "date": day,
+                    "name": timer.name or "/",
+                    "unit_amount": hours,
+                }
+            )
+        timer.unlink()
+        return entry

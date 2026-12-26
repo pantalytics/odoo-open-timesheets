@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo noupdate="1">
+    <record id="rule_approval_company" model="ir.rule">
+        <field name="name">Timesheet approvals: own companies</field>
+        <field name="model_id" ref="model_pan_timesheet_approval" />
+        <field name="domain_force">[("company_id", "in", company_ids)]</field>
+    </record>
+    <record id="rule_approval_user" model="ir.rule">
+        <field name="name">Timesheet approvals: own</field>
+        <field name="model_id" ref="model_pan_timesheet_approval" />
+        <field name="domain_force">[("employee_id.user_id", "=", user.id)]</field>
+        <field name="groups" eval="[(4, ref('hr_timesheet.group_hr_timesheet_user'))]" />
+    </record>
+    <record id="rule_approval_approver" model="ir.rule">
+        <field name="name">Timesheet approvals: all</field>
+        <field name="model_id" ref="model_pan_timesheet_approval" />
+        <field name="domain_force">[(1, "=", 1)]</field>
+        <field name="groups" eval="[(4, ref('hr_timesheet.group_hr_timesheet_approver'))]" />
+    </record>
+</odoo>

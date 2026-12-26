@@ -1,0 +1,373 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from collections import defaultdict
+from datetime import timedelta
+
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+from odoo.fields import Domain
+
+from ..tools import days_between, fingerprint, week_of
+from .reminder import USER
+
+MAX_HOURS = 24
+
+
+class TimesheetWeek(models.AbstractModel):
+    """The week of one employee, as the screen shows and fills it. Every value goes over the line in the unit the
+    company chose: hours or days."""
+
+    _name = "pan.timesheet.week"
+    _description = "Timesheet Week"
+
+    # What the screen calls
+
+    @api.model
+    def get_week(self, employee_id=False, day=False):
+        employee = self._get_employee(employee_id)
+        first, last = week_of(self.env, day)
+        week = {
+            "first": str(first),
+            "last": str(last),
+            "today": str(fields.Date.context_today(self)),
+            "previous": str(first - timedelta(days=7)),
+            "next": str(last + timedelta(days=1)),
+            "employee": False,
+        }
+        if not employee:
+            return week
+        lines = self._search_lines(employee, first, last)
+        approvals = self.env["pan.timesheet.approval"]._search_closed(
+            employee, first, last
+        )
+        closed = self.env["pan.timesheet.approval"]._get_closed_days(
+            employee, first, last
+        )[employee.id]
+        unit = employee.company_id._pan_unit()
+        contract = self._get_contract(employee, first, last, lines)[employee.id]
+        days = days_between(first, last)
+        is_own = employee.user_id == self.env.user
+        can_approve = bool(employee._pan_get_approvable())
+        return {
+            **week,
+            "employee": {"id": employee.id, "name": employee.name},
+            "is_own": is_own,
+            "unit": unit["name"],
+            "days": [
+                {
+                    "date": str(day),
+                    "expected": None
+                    if contract is None
+                    else contract.get(day, 0) * unit["factor"],
+                    "closed": day in closed,
+                }
+                for day in days
+            ],
+            "rows": self._get_rows(
+                employee, lines, first, unit, is_own and set(days) - closed
+            ),
+            "empty": fingerprint(lines.browse()),
+            "can_approve": can_approve,
+            "state": self._get_state(lines, closed, days),
+            "approvals": [
+                {
+                    "name": approval.approved_by_id.name or "",
+                    "on": fields.Datetime.to_string(approval.approved_on),
+                }
+                for approval in approvals[:1]
+            ],
+            **self._get_waiting(lines),
+        }
+
+    @api.model
+    def save_cell(self, employee_id, project_id, task_id, date, seen, lines):
+        """Make the hours of one day on one project and task as in ``lines``: a list of ``{id, value, name}``, new
+        ones without an id. What is not in it is deleted. Nothing happens when the hours are not as ``seen``."""
+        employee = self._get_employee(employee_id)
+        if not employee:
+            raise UserError(self.env._("There is no employee for your user."))
+        day = fields.Date.to_date(date)
+        self.env["pan.timesheet.lock"]._touch(employee)
+        current = self._search_lines(employee, day, day).filtered(
+            lambda line: (
+                line.project_id.id == project_id
+                and line.task_id.id == (task_id or False)
+            )
+        )
+        changed = fingerprint(current) != seen
+        if not changed:
+            wanted = self._read_values(employee, lines)
+            if set(wanted["known"]) - set(current.ids):
+                raise UserError(self.env._("These hours are not there any more."))
+            self._write_cell(employee, project_id, task_id, day, current, wanted)
+        return {"changed": changed, "week": self.get_week(employee.id, day)}
+
+    @api.model
+    def copy_last_week(self, employee_id, day):
+        """The hours of the week before, where this week has none. So a second time adds nothing."""
+        employee = self._get_employee(employee_id)
+        if not employee:
+            raise UserError(self.env._("There is no employee for your user."))
+        self.env["pan.timesheet.lock"]._touch(employee)
+        first, last = week_of(self.env, day)
+        week = timedelta(days=7)
+        taken = {
+            (line.date, line.project_id.id, line.task_id.id)
+            for line in self._search_lines(employee, first, last)
+        }
+        closed = self.env["pan.timesheet.approval"]._get_closed_days(
+            employee, first, last
+        )[employee.id]
+        contract = employee._pan_expected_hours(first, last)[employee.id]
+        previous = self._search_lines(employee, first - week, last - week).filtered(
+            lambda line: line.pan_approval_state != "time_off" and line.unit_amount
+        )
+        usable = self._get_usable(previous)
+        values = [
+            {
+                "employee_id": employee.id,
+                "project_id": line.project_id.id,
+                "task_id": line.task_id.id,
+                "date": line.date + week,
+                "name": line.name,
+                "unit_amount": line.unit_amount,
+            }
+            for line in previous.sorted("id")
+            if (line.project_id.id, line.task_id.id) in usable
+            and line.date + week not in closed
+            and (contract is None or contract.get(line.date + week))
+            and (line.date + week, line.project_id.id, line.task_id.id) not in taken
+        ]
+        self.env["account.analytic.line"].create(values)
+        return {"copied": len(values), "week": self.get_week(employee.id, first)}
+
+    # Who
+
+    @api.model
+    def _get_employee(self, employee_id=False):
+        """The employee whose week this user may see and fill in: their own, or of somebody they approve."""
+        user = self.env.user
+        if not user.has_group(USER):
+            raise AccessError(self.env._("You have no access to timesheets."))
+        if employee_id:
+            employee = self.env["hr.employee"].sudo().browse(employee_id).exists()
+            if employee.user_id != user and not employee._pan_get_approvable():
+                raise AccessError(
+                    self.env._("You cannot see the timesheets of this employee.")
+                )
+            return employee
+        employees = user.sudo().employee_ids
+        return (
+            employees.filtered(lambda e: e.company_id == self.env.company) or employees
+        )[:1]
+
+    # Projects and tasks
+
+    @api.model
+    def _check_project(self, project_id, task_id, optional=False):
+        """The project and task, when this user can write hours on them."""
+        task = self.env["project.task"].browse(task_id or []).exists()
+        if task_id and not task:
+            raise UserError(self.env._("This task is not there any more."))
+        task.check_access("read")
+        project = self.env["project.project"].browse(project_id or []).exists()
+        project = project or task.project_id
+        if not project:
+            if optional and not project_id and not task_id:
+                return project, task
+            raise UserError(self.env._("Choose a project first."))
+        project.check_access("read")
+        if task and task.project_id != project:
+            raise UserError(
+                self.env._(
+                    "%(task)s is not a task of %(project)s.",
+                    task=task.display_name,
+                    project=project.display_name,
+                )
+            )
+        if not project.active or not project.allow_timesheets or project.is_template:
+            raise UserError(self.env._("%s takes no timesheets.", project.display_name))
+        return project, task
+
+    @api.model
+    def _get_usable(self, lines):
+        """The projects and tasks of these lines that are still in use, for this user."""
+        projects = (
+            self.env["project.project"]
+            .browse(lines.project_id.ids)
+            ._filtered_access("read")
+            .filtered(lambda p: p.active and p.allow_timesheets and not p.is_template)
+        )
+        tasks = (
+            self.env["project.task"]
+            .browse(lines.task_id.ids)
+            ._filtered_access("read")
+            .filtered(lambda t: t.active and not t.is_closed)
+        )
+        return {
+            (line.project_id.id, line.task_id.id)
+            for line in lines
+            if line.project_id.id in projects._ids
+            and (not line.task_id or line.task_id.id in tasks._ids)
+        }
+
+    # Reading
+
+    @api.model
+    def _search_lines(self, employees, first, last):
+        """Their hours, also those on projects this user does not see: the caller checked who asks."""
+        return (
+            self.env["account.analytic.line"]
+            .sudo()
+            .search(
+                Domain("employee_id", "in", employees.ids)
+                & Domain("project_id", "!=", False)
+                & Domain("date", ">=", first)
+                & Domain("date", "<=", last),
+                order="date, id",
+            )
+        )
+
+    @api.model
+    def _get_contract(self, employees, first, last, lines):
+        """The hours to compare with the total. Entries made of leave are in that total, so they count here too."""
+        contract = employees._pan_expected_hours(first, last)
+        for line in lines:
+            hours = contract[line.employee_id.id]
+            if hours is not None and line.pan_approval_state == "time_off":
+                hours[line.date] = hours.get(line.date, 0) + line.unit_amount
+        return contract
+
+    @api.model
+    def _get_state(self, lines, closed, days):
+        waiting = lines.filtered(lambda line: line.pan_approval_state == "open")
+        if closed.issuperset(days):
+            return "approved"
+        if closed and not waiting:
+            return "approved"
+        if closed or "approved" in lines.mapped("pan_approval_state"):
+            return "partly"
+        return "open"
+
+    @api.model
+    def _get_open(self, lines):
+        """What Approve approves: up to today."""
+        today = fields.Date.context_today(self)
+        return lines.filtered(
+            lambda line: line.pan_approval_state == "open" and line.date <= today
+        )
+
+    @api.model
+    def _get_waiting(self, lines):
+        waiting = self._get_open(lines)
+        return {"waiting": bool(waiting), "seen": fingerprint(waiting)}
+
+    @api.model
+    def _get_rows(self, employee, lines, first, unit, suggest):
+        rows = {}
+        by_cell = defaultdict(lines.browse)
+        for line in lines:
+            by_cell[(line.project_id, line.task_id, line.date)] |= line
+        for (project, task, day), entries in by_cell.items():
+            row = rows.setdefault((project, task), self._new_row(project, task))
+            row["cells"][str(day)] = {
+                "value": sum(entries.mapped("unit_amount")) * unit["factor"],
+                "seen": fingerprint(entries),
+                "lines": [
+                    {
+                        "id": line.id,
+                        "value": line.unit_amount * unit["factor"],
+                        "name": "" if line.name == "/" else line.name or "",
+                        "locked": line._is_readonly()
+                        or line.pan_approval_state == "time_off",
+                        "state": line.pan_approval_state,
+                    }
+                    for line in entries
+                ],
+            }
+        if suggest:
+            week = timedelta(days=7)
+            previous = self._search_lines(
+                employee, first - week, first - timedelta(days=1)
+            ).filtered(lambda line: line.pan_approval_state != "time_off")
+            usable = self._get_usable(previous)
+            for line in previous:
+                key = (line.project_id, line.task_id)
+                if key not in rows and (key[0].id, key[1].id) in usable:
+                    rows[key] = self._new_row(*key)
+        return sorted(
+            rows.values(),
+            key=lambda row: (
+                row["project"]["name"].lower(),
+                (row["task"] or {"name": ""})["name"].lower(),
+            ),
+        )
+
+    @api.model
+    def _new_row(self, project, task):
+        return {
+            "project": {"id": project.id, "name": project.sudo().display_name},
+            "task": task.id and {"id": task.id, "name": task.sudo().display_name},
+            "cells": {},
+        }
+
+    # Writing
+
+    @api.model
+    def _read_values(self, employee, lines):
+        """What the screen sent, in hours. It is checked here, whatever the screen did."""
+        unit = employee.company_id._pan_unit()
+        known, new, total = {}, [], 0
+        for line in lines:
+            value = line.get("value") or 0
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                raise UserError(self.env._("Type a number of hours."))
+            hours = value / unit["factor"]
+            if not 0 <= hours <= MAX_HOURS:  # also refuses NaN
+                raise UserError(self.env._("Type 0 to 24 hours for one day."))
+            total += hours
+            values = {
+                "unit_amount": hours,
+                "name": str(line.get("name") or "").strip() or "/",
+            }
+            if line.get("id"):
+                known[line["id"]] = values
+            elif hours:
+                new.append(values)
+        if total > MAX_HOURS + 0.001:
+            raise UserError(self.env._("Type 0 to 24 hours for one day."))
+        return {"known": known, "new": new}
+
+    @api.model
+    def _write_cell(self, employee, project_id, task_id, day, current, wanted):
+        Line = self.env["account.analytic.line"]
+        for line in Line.browse(current.ids):
+            values = wanted["known"].get(line.id)
+            stored = line.sudo()
+            if values is None and (
+                stored._is_readonly() or stored.pan_approval_state == "time_off"
+            ):
+                continue
+            if not values or not values["unit_amount"]:
+                line.unlink()
+                continue
+            if abs(values["unit_amount"] - stored.unit_amount) < 0.0001:
+                del values["unit_amount"]
+            if values["name"] == (stored.name or "/"):
+                del values["name"]
+            if values:
+                line.write(values)
+        if wanted["new"]:
+            project, task = self._check_project(project_id, task_id)
+            Line.create(
+                [
+                    {
+                        **values,
+                        "employee_id": employee.id,
+                        "project_id": project.id,
+                        "task_id": task.id,
+                        "date": day,
+                    }
+                    for values in wanted["new"]
+                ]
+            )

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="project_task_form" model="ir.ui.view">
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2" />
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <widget
+                    name="pan_task_timer"
+                    invisible="not id or not project_id or not allow_timesheets or is_template or has_project_template"
+                    groups="hr_timesheet.group_hr_timesheet_user"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

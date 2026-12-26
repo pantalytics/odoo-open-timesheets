@@ -1,0 +1,220 @@
+# Copyright 2026 Pantalytics B.V.
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo.exceptions import AccessError, UserError
+
+from .common import FRI, MON, SAT, SUN, THU, TUE, USER, WED, TimesheetCase
+
+
+class TestWeek(TimesheetCase):
+    def test_empty_week(self):
+        """W01: the own week, with the days and nothing in it."""
+        week = self.week(self.ann).get_week()
+        self.assertEqual(week["employee"], {"id": self.ann.id, "name": "Ann"})
+        self.assertEqual((week["first"], week["last"]), (str(MON), str(SUN)))
+        self.assertEqual(week["today"], str(FRI))
+        self.assertTrue(week["is_own"])
+        self.assertFalse(week["can_approve"])
+        self.assertEqual(week["rows"], [])
+
+    def test_type_change_empty(self):
+        """W02, W05: type hours, change them, empty the cell."""
+        result = self.save(self.ann, self.ann, MON, 7.5)
+        self.assertFalse(result["changed"])
+        line = self.Line.search([("employee_id", "=", self.ann.id)])
+        self.assertEqual(line.unit_amount, 7.5)
+        self.assertEqual(line.project_id, self.project)
+        self.assertEqual(line.task_id, self.design)
+        self.assertEqual(line.user_id, self.ann.user_id)
+        self.assertEqual(result["week"]["rows"][0]["cells"][str(MON)]["value"], 7.5)
+        self.save(self.ann, self.ann, MON, 6)
+        self.assertEqual(self.hours(self.ann, MON), [6])
+        self.save(self.ann, self.ann, MON, 0)
+        self.assertEqual(self.hours(self.ann, MON), [])
+
+    def test_wrong_values(self):
+        """W06: what is no number of hours in a day is refused, whatever the screen sent."""
+        for value in (-2, 25, float("nan"), "abc", True):
+            with self.subTest(value=value), self.assertRaises(UserError):
+                self.save(self.ann, self.ann, MON, value)
+        week = self.week(self.ann).get_week()
+        with self.assertRaises(UserError):
+            self.week(self.ann).save_cell(
+                self.ann.id,
+                self.project.id,
+                self.design.id,
+                str(MON),
+                week["empty"],
+                [{"value": 13}, {"value": 13}],
+            )
+        self.assertEqual(self.hours(self.ann, MON), [])
+
+    def test_task_of_another_project(self):
+        """W04"""
+        other = self.make_project("Other")
+        week = self.week(self.ann).get_week()
+        with self.assertRaises(UserError):
+            self.week(self.ann).save_cell(
+                self.ann.id,
+                other.id,
+                self.design.id,
+                str(MON),
+                week["empty"],
+                [{"value": 1}],
+            )
+
+    def test_project_without_timesheets(self):
+        self.project.allow_timesheets = False
+        with self.assertRaises(UserError):
+            self.save(self.ann, self.ann, MON, 1)
+
+    def test_several_entries(self):
+        """W09: a list of entries is one cell: change one, delete one, add one."""
+        one = self.write_hours(self.ann, MON, 2, name="Sketch")
+        two = self.write_hours(self.ann, MON, 3, name="Meeting")
+        week = self.week(self.ann).get_week()
+        cell = week["rows"][0]["cells"][str(MON)]
+        self.assertEqual(cell["value"], 5)
+        self.week(self.ann).save_cell(
+            self.ann.id,
+            self.project.id,
+            self.design.id,
+            str(MON),
+            cell["seen"],
+            [
+                {"id": one.id, "value": 2.5, "name": "Sketches"},
+                {"value": 1, "name": "Mail"},
+            ],
+        )
+        self.assertFalse(two.exists())
+        self.assertEqual((one.unit_amount, one.name), (2.5, "Sketches"))
+        self.assertEqual(self.hours(self.ann, MON), [2.5, 1])
+
+    def test_old_screen(self):
+        """W10: what somebody else changed is not overwritten."""
+        line = self.write_hours(self.ann, MON, 2)
+        seen = self.week(self.ann).get_week()["rows"][0]["cells"][str(MON)]["seen"]
+        line.unit_amount = 4
+        result = self.save(self.ann, self.ann, MON, 8, seen=seen)
+        self.assertTrue(result["changed"])
+        self.assertEqual(line.unit_amount, 4)
+        self.assertEqual(result["week"]["rows"][0]["cells"][str(MON)]["value"], 4)
+
+    def test_entry_of_somebody_else(self):
+        """An id in the call that is not in the cell changes nothing."""
+        line = self.write_hours(self.bob, MON, 2)
+        week = self.week(self.ann).get_week()
+        with self.assertRaises(UserError):
+            self.week(self.ann).save_cell(
+                self.ann.id,
+                self.project.id,
+                self.design.id,
+                str(MON),
+                week["empty"],
+                [{"id": line.id, "value": 8}],
+            )
+        self.assertEqual(line.unit_amount, 2)
+
+    def test_copy(self):
+        """W07, W08: into empty cells, on days the person works, once."""
+        for day, hours in ((MON, 8), (TUE, 4), (WED, 6), (SAT, 3)):
+            self.write_hours(self.ann, day, hours, name="Work")
+        self.write_hours(self.ann, TUE, 2, name="More")
+        closed = self.env["project.task"].create(
+            {"name": "Done", "project_id": self.project.id}
+        )
+        self.write_hours(self.ann, THU, 5, task=closed)
+        closed.state = "1_done"
+        self.env["resource.calendar.leaves"].create(
+            {
+                "name": "Off",
+                "calendar_id": self.calendar.id,
+                "resource_id": self.ann.resource_id.id,
+                "company_id": self.company.id,
+                "date_from": "2030-01-15 22:00:00",
+                "date_to": "2030-01-16 22:00:00",
+            }
+        )
+        self.write_hours(self.ann, "2030-01-14", 1)
+        result = self.week(self.ann).copy_last_week(self.ann.id, "2030-01-14")
+        self.assertEqual(result["copied"], 2)
+        self.assertEqual(self.hours(self.ann, "2030-01-14"), [1])
+        self.assertEqual(self.hours(self.ann, "2030-01-15"), [4, 2])
+        self.assertEqual(self.hours(self.ann, "2030-01-16"), [], "Time off")
+        self.assertEqual(self.hours(self.ann, "2030-01-17"), [], "A closed task")
+        self.assertEqual(self.hours(self.ann, "2030-01-19"), [], "Saturday")
+        copied = self.Line.search(
+            [("employee_id", "=", self.ann.id), ("date", "=", "2030-01-15")]
+        )
+        self.assertEqual(set(copied.mapped("name")), {"Work", "More"})
+        again = self.week(self.ann).copy_last_week(self.ann.id, "2030-01-14")
+        self.assertEqual(again["copied"], 0)
+
+    def test_suggested_rows(self):
+        """W01: the projects of last week are there to type in, those of a closed task are not."""
+        self.write_hours(self.ann, MON, 8)
+        self.write_hours(self.ann, MON, 1, task=self.build)
+        self.build.state = "1_done"
+        week = self.week(self.ann).get_week(False, "2030-01-14")
+        self.assertEqual([row["task"]["name"] for row in week["rows"]], ["Design"])
+        self.assertEqual(week["rows"][0]["cells"], {})
+        # Somebody else's week is as they wrote it.
+        week = self.week(self.boss).get_week(self.ann.id, "2030-01-14")
+        self.assertEqual(week["rows"], [])
+
+    def test_days(self):
+        """W13: a company that writes days."""
+        self.company.timesheet_encode_uom_id = self.env.ref("uom.product_uom_day")
+        result = self.save(self.ann, self.ann, MON, 0.5)
+        self.assertEqual(self.hours(self.ann, MON), [4])
+        week = result["week"]
+        self.assertEqual(week["unit"], "days")
+        self.assertEqual(week["rows"][0]["cells"][str(MON)]["value"], 0.5)
+        self.assertEqual(week["days"][0]["expected"], 1)
+        with self.assertRaises(UserError):
+            self.save(self.ann, self.ann, MON, 4)
+
+    def test_week_start(self):
+        """W14: the week of a language that starts on Sunday."""
+        self.env["res.lang"]._activate_lang("en_US")
+        self.env.ref("base.lang_en").week_start = "7"
+        week = self.week(self.ann).with_context(lang="en_US").get_week(False, str(MON))
+        self.assertEqual((week["first"], week["last"]), ("2030-01-06", "2030-01-12"))
+
+    def test_who_sees_whose_week(self):
+        """W15, W16: the own week, and that of who you approve."""
+        self.write_hours(self.ann, MON, 2)
+        for stranger in (self.bob, self.eve):
+            with self.subTest(stranger=stranger.name), self.assertRaises(AccessError):
+                self.week(stranger).get_week(self.ann.id)
+            with self.subTest(stranger=stranger.name), self.assertRaises(AccessError):
+                self.week(stranger).copy_last_week(self.ann.id, str(MON))
+        week = self.week(self.boss).get_week(self.ann.id)
+        self.assertFalse(week["is_own"])
+        self.assertTrue(week["can_approve"])
+        self.save(self.boss, self.ann, MON, 3)
+        line = self.Line.search([("employee_id", "=", self.ann.id)])
+        self.assertEqual(line.unit_amount, 3)
+        self.save(self.boss, self.ann, TUE, 1)
+        self.assertEqual(self.hours(self.ann, TUE), [1])
+
+    def test_private_project(self):
+        """The approver sees the total, also of hours on a project they are not on."""
+        private = self.make_project("Secret", privacy_visibility="followers")
+        private.message_subscribe(self.ann.user_id.partner_id.ids)
+        self.write_hours(
+            self.ann, MON, 2, task=self.env["project.task"], project_id=private.id
+        )
+        self.assertEqual(self.team_row(self.boss, self.ann)["value"], 2)
+        week = self.week(self.boss).get_week(self.ann.id)
+        self.assertEqual(week["rows"][0]["cells"][str(MON)]["value"], 2)
+
+    def test_no_employee(self):
+        """W17"""
+        user = self.make_user("Nobody", USER)
+        week = self.env["pan.timesheet.week"].with_user(user).get_week()
+        self.assertFalse(week["employee"])
+
+    def test_no_access(self):
+        user = self.make_user("Outsider", "base.group_user")
+        with self.assertRaises(AccessError):
+            self.env["pan.timesheet.week"].with_user(user).get_week()

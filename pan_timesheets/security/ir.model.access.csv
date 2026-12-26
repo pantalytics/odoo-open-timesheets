@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_approval_user,approval user,model_pan_timesheet_approval,hr_timesheet.group_hr_timesheet_user,1,0,0,0
+access_approve_approver,approve approver,model_pan_timesheet_approve,hr_timesheet.group_hr_timesheet_approver,1,1,1,1
+access_lock_nobody,lock nobody,model_pan_timesheet_lock,base.group_system,0,0,0,0
+access_timer_nobody,timer nobody,model_pan_timesheet_timer,base.group_system,0,0,0,0
+access_reminder_nobody,reminder nobody,model_pan_timesheet_reminder,base.group_system,0,0,0,0
