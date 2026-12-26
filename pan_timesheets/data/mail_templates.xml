@@ -9,6 +9,8 @@
         <field name="lang">{{ object.user_id.lang }}</field>
         <field name="description">Sent when somebody wrote less hours than their contract has</field>
         <field name="auto_delete" eval="True" />
+        <!-- The reminder says who: with Odoo's default the partner gets a second one -->
+        <field name="use_default_to" eval="False" />
         <field name="body_html" type="html">
             <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333; max-width: 600px;">
                 <p>Hello <t t-out="object.name">Ann</t>,</p>
@@ -37,6 +39,8 @@
         <field name="lang">{{ object.lang }}</field>
         <field name="description">Sent when hours wait for approval</field>
         <field name="auto_delete" eval="True" />
+        <!-- The reminder says who: with Odoo's default the partner gets a second one -->
+        <field name="use_default_to" eval="False" />
         <field name="body_html" type="html">
             <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333; max-width: 600px;">
                 <p>Hello <t t-out="object.name">Bob</t>,</p>

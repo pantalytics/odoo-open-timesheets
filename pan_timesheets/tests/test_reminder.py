@@ -7,7 +7,7 @@ from psycopg2.errors import CheckViolation
 
 from odoo.tools import mute_logger
 
-from .common import MON, USER, TimesheetCase
+from .common import ADMINISTRATOR, MON, USER, TimesheetCase
 
 MODEL = "pan.timesheet.reminder"
 
@@ -30,6 +30,21 @@ class TestReminder(TimesheetCase):
         mails = self.env["mail.mail"].search([]) - before
         self.assertEqual(len(mails), len(set(mails.mapped("email_to"))))
         return {mail.email_to: mail for mail in mails}
+
+    def send(self, mails):
+        """The addresses these mails really go to: one for each message."""
+        sent = []
+        server = type(self.env["ir.mail_server"])
+
+        def send_email(server, message, *args, **kwargs):
+            sent.append(message["To"])
+            return message["Message-Id"]
+
+        self.patch(server, "_disable_send", lambda server: False)
+        self.patch(server, "send_email", send_email)
+        self.patch(server, "_connect__", lambda *args, **kwargs: None)
+        self.env["mail.mail"].union(*mails).send()
+        return sent
 
     def fill(self, employee, days=5, hours=8):
         for day in range(days):
@@ -65,6 +80,60 @@ class TestReminder(TimesheetCase):
         )
         self.company.pan_remind_employee_next = "2030-01-14 07:00:00"
         self.assertFalse(self.run_at("2030-01-14 08:00:00"), "Remembered")
+
+    def test_sent_once(self):
+        """R11: one message for a reader, whose user has the same address as the employee."""
+        self.fill(self.ann, 1)
+        self.company.write({"pan_remind_employee": True, "pan_remind_approver": True})
+        mails = self.run_at("2030-01-14 07:00:00")
+        self.assertEqual(sum("ann@" in to for to in self.send(mails.values())), 1)
+        mails = self.run_at("2030-01-16 07:00:00")
+        sent = self.send(mails.values())
+        self.assertEqual(len(sent), 1)
+        self.assertIn("boss@example.com", sent[0])
+
+    def test_link_names_the_company(self):
+        """R12: who works for two companies lands in the one the mail is about."""
+        self.company.write({"pan_remind_employee": True, "pan_remind_approver": True})
+        self.fill(self.ann, 1)
+        mail = self.run_at("2030-01-14 07:00:00")["ann@example.com"]
+        self.assertIn(f"&amp;company={self.company.id}", mail.body_html)
+        mail = self.run_at("2030-01-16 07:00:00")["boss@example.com"]
+        self.assertIn(f"&amp;company={self.company.id}", mail.body_html)
+
+    def test_no_approver(self):
+        """R13: hours that no approver has are told to the Administrators of the company."""
+        self.bob.parent_id = self.ann  # who may not approve
+        self.fill(self.ann, 1)
+        self.fill(self.bob, 2)
+        self.ann.pan_timesheet_approver_id = self.eve.user_id
+        self.eve.user_id.active = False
+        other = self.env["res.company"].create({"name": "Other"})
+        self.make_person("Olga", ADMINISTRATOR, company_id=other.id)
+        self.company.pan_remind_approver = True
+        mails = self.run_at("2030-01-16 07:00:00")
+        self.assertIn("admin@example.com", mails)
+        self.assertNotIn("olga@example.com", mails)
+        self.assertNotIn("boss@example.com", mails)
+        for text in ("Ann", "8:00", "Bob", "16:00"):
+            self.assertIn(text, mails["admin@example.com"].body_html)
+        people = {
+            row["name"]: row["has_approver"]
+            for row in self.week(self.admin).get_team(str(MON))["people"]
+        }
+        self.assertFalse(people["Ann"] or people["Bob"])
+        self.bob.parent_id = self.boss
+        self.assertTrue(self.team_row(self.admin, self.bob)["has_approver"])
+
+    def test_week_start(self):
+        """R14: the week of the company: from Sunday to Saturday when it says so."""
+        self.company.pan_remind_employee = True
+        self.company.pan_week_start = "7"
+        self.assertEqual(
+            self.company.pan_remind_employee_next, datetime(2030, 1, 13, 7)
+        )
+        mails = self.run_at("2030-01-13 07:00:00")
+        self.assertIn("day=2030-01-06", mails["ann@example.com"].body_html)
 
     def test_approved_or_off(self):
         """R03: an approved week is done; who was off all week has nothing to fill in."""

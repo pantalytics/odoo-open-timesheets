@@ -122,6 +122,31 @@ class TimesheetCase(TransactionCase):
             .with_env(cls.env)
         )
 
+    def calendar_of(self, days, **values):
+        """Working hours: (day of the week, from, to)."""
+        return self.env["resource.calendar"].create(
+            {
+                "name": "Some days",
+                "company_id": self.company.id,
+                "tz": TZ,
+                "attendance_ids": [(5, 0, 0)]
+                + [
+                    (
+                        0,
+                        0,
+                        {
+                            "name": "Day",
+                            "dayofweek": str(day),
+                            "hour_from": start,
+                            "hour_to": stop,
+                        },
+                    )
+                    for day, start, stop in days
+                ],
+                **values,
+            }
+        )
+
     def week(self, employee):
         return self.env["pan.timesheet.week"].with_user(employee.user_id)
 

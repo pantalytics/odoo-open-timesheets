@@ -4,8 +4,9 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
 
+from .res_company import ADMINISTRATOR
+
 APPROVER = "hr_timesheet.group_hr_timesheet_approver"
-ADMINISTRATOR = "hr_timesheet.group_timesheet_manager"
 
 
 class HrEmployee(models.Model):
@@ -20,7 +21,8 @@ class HrEmployee(models.Model):
             ("company_ids", "in", self.env.companies.ids),
         ],
         tracking=True,
-        help="Approves the hours of this employee. Without one, the manager does.",
+        help="Only users with the right User: all timesheets can be chosen. Without an approver the manager approves, "
+        "when that user has this right. Otherwise the Timesheets Administrators do.",
     )
 
     @api.constrains("pan_timesheet_approver_id")

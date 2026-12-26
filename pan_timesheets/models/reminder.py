@@ -149,7 +149,8 @@ class TimesheetReminder(models.Model):
 
     @api.model
     def _get_approvers(self, company, first, last):
-        """Who has hours waiting, with the employees they are of."""
+        """Who has hours waiting, with the employees they are of. Hours that nobody else can approve are for the
+        Administrators."""
         people = defaultdict(list)
         waiting = self.env["account.analytic.line"]._read_group(
             [
@@ -164,8 +165,8 @@ class TimesheetReminder(models.Model):
             ["unit_amount:sum"],
         )
         for employee, hours in sorted(waiting, key=lambda row: row[0].name or ""):
-            approver = employee._pan_get_approver()
-            if approver:
+            approvers = employee._pan_get_approver() or company._pan_administrators()
+            for approver in approvers:
                 people[approver].append((employee, hours))
         return {user: {"rows": rows} for user, rows in people.items()}
 
@@ -173,11 +174,13 @@ class TimesheetReminder(models.Model):
     def _send(self, company, kind, user, first, last, values):
         lang = user.lang or company.partner_id.lang or self.env.lang
         company = company.with_context(lang=lang)
+        page = "my-week" if kind == "employee" else "approve-timesheets"
         context = {
             "pan_company": company.name,
             "pan_first": format_date(company.env, first, lang_code=lang),
             "pan_last": format_date(company.env, last, lang_code=lang),
-            "pan_url": f"{company.get_base_url()}/odoo/{'my-week' if kind == 'employee' else 'approve-timesheets'}?day={first}",
+            # Which company, as somebody of more than one lands in another by default.
+            "pan_url": f"{company.get_base_url()}/odoo/{page}?day={first}&company={company.id}",
         }
         if kind == "employee":
             record = values["employee"]

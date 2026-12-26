@@ -4,13 +4,13 @@ import hashlib
 from datetime import timedelta
 
 from odoo import fields
-from odoo.tools import get_lang
 
 
-def week_of(env, day):
-    """The first and last day of the week with ``day`` in it, as the user's language has a week."""
-    day = fields.Date.to_date(day) or fields.Date.context_today(env.user)
-    first = int(get_lang(env).week_start) - 1
+def week_of(company, day):
+    """The first and last day of the week with ``day`` in it. It is of the company and not of the reader: two approvers
+    close the same days."""
+    day = fields.Date.to_date(day) or fields.Date.context_today(company.env.user)
+    first = int(company.sudo().pan_week_start or 1) - 1
     start = day - timedelta(days=(day.weekday() - first) % 7)
     return start, start + timedelta(days=6)
 

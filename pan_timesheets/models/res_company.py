@@ -6,20 +6,43 @@ import pytz
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
+from odoo.tools import get_lang
 
+from ..tools import week_of
+
+ADMINISTRATOR = "hr_timesheet.group_timesheet_manager"
+DAYS = [
+    ("1", "Monday"),
+    ("2", "Tuesday"),
+    ("3", "Wednesday"),
+    ("4", "Thursday"),
+    ("5", "Friday"),
+    ("6", "Saturday"),
+    ("7", "Sunday"),
+]
 KINDS = ("employee", "approver")
 INTERVALS = [("weeks", "Every week"), ("months", "Every month")]
-# What decides when a reminder goes out.
+# What decides when a reminder goes out, and of which kind.
 TIMING = {
-    f"pan_remind_{kind}{suffix}": kind
+    f"pan_remind_{kind}{suffix}": {kind}
     for kind in KINDS
     for suffix in ("", "_interval", "_delay")
 }
+TIMING["pan_week_start"] = set(KINDS)
 
 
 class ResCompany(models.Model):
     _inherit = "res.company"
 
+    pan_week_start = fields.Selection(
+        DAYS,
+        "First Day of the Week",
+        compute="_compute_pan_week_start",
+        store=True,
+        readonly=False,
+        required=True,
+        precompute=True,
+    )
     pan_timer_minimum = fields.Integer(
         "Minimum Duration", help="Minutes a timer writes at least."
     )
@@ -48,6 +71,14 @@ class ResCompany(models.Model):
         "A reminder goes out 1 to 28 days after the end.",
     )
 
+    def _compute_pan_week_start(self):
+        """Once, for a new company and at the installation: another language later does not move the weeks."""
+        for company in self:
+            lang = company.partner_id.lang
+            company.pan_week_start = (
+                get_lang(company.env, lang).week_start if lang else "1"
+            )
+
     @api.model_create_multi
     def create(self, vals_list):
         companies = super().create(vals_list)
@@ -63,8 +94,8 @@ class ResCompany(models.Model):
         result = super().write(vals)
         for company, old in before.items():
             # Settings writes what did not change too: that moves no reminder.
-            changed = {TIMING[name] for name in timing if company[name] != old[name]}
-            for kind in changed:
+            changed = [TIMING[name] for name in timing if company[name] != old[name]]
+            for kind in set().union(*changed):
                 company._pan_plan_reminder(kind)
         return result
 
@@ -88,18 +119,27 @@ class ResCompany(models.Model):
             self[name] = False
 
     def _pan_period(self, kind, day):
-        """The week from Monday, or the month, with this day in it."""
+        """The week or the month with this day in it."""
         if self[f"pan_remind_{kind}_interval"] == "months":
             first = day.replace(day=1)
             return first, first + relativedelta(months=1, days=-1)
-        first = day - timedelta(days=day.weekday())
-        return first, first + timedelta(days=6)
+        return week_of(self, day)
 
     def _pan_reminder_moment(self, kind, period):
         """8:00 on the clock of the company, some days after the end, in UTC."""
         day = period[1] + timedelta(days=self[f"pan_remind_{kind}_delay"])
         wall = self._pan_zone().localize(datetime.combine(day, time(8)))
         return wall.astimezone(pytz.utc).replace(tzinfo=None)
+
+    def _pan_administrators(self):
+        """Who approves for everybody here."""
+        return self.env["res.users"].search(
+            [
+                ("all_group_ids", "in", self.env.ref(ADMINISTRATOR).ids),
+                ("company_ids", "in", self.ids),
+                ("share", "=", False),
+            ]
+        )
 
     # Hours or days
 

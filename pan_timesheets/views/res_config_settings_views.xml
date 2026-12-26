@@ -15,14 +15,14 @@
                 <attribute name="invisible">1</attribute>
             </setting>
             <setting id="reminder_allow" position="after">
-                <setting id="pan_remind_employee" string="Remind Employees" company_dependent="1" help="By mail, when hours are missing">
+                <setting id="pan_remind_employee" string="Remind Employees" company_dependent="1" help="By email, when hours are missing">
                     <field name="pan_remind_employee" />
                     <div class="mt-2" invisible="not pan_remind_employee">
                         <field name="pan_remind_employee_interval" class="oe_inline" />, <field name="pan_remind_employee_delay" class="oe_inline o_input_2ch" /> days after the end
                         <div class="text-muted" invisible="not pan_remind_employee_next">Next: <field name="pan_remind_employee_next" class="oe_inline" /></div>
                     </div>
                 </setting>
-                <setting id="pan_remind_approver" string="Remind Approvers" company_dependent="1" help="By mail, when hours wait for approval">
+                <setting id="pan_remind_approver" string="Remind Approvers" company_dependent="1" help="By email, when hours wait for approval">
                     <field name="pan_remind_approver" />
                     <div class="mt-2" invisible="not pan_remind_approver">
                         <field name="pan_remind_approver_interval" class="oe_inline" />, <field name="pan_remind_approver_delay" class="oe_inline o_input_2ch" /> days after the end
@@ -31,6 +31,9 @@
                 </setting>
             </setting>
             <block name="time_encoding_setting_container" position="inside">
+                <setting id="pan_week_start" string="First Day of the Week" company_dependent="1">
+                    <field name="pan_week_start" />
+                </setting>
                 <setting id="pan_timer" string="Timer" company_dependent="1" help="Not for hours that are typed">
                     <div class="mt-2">Round up to <field name="pan_timer_rounding" class="oe_inline o_input_3ch" /> minutes</div>
                     <div class="mt-2">At least <field name="pan_timer_minimum" class="oe_inline o_input_3ch" /> minutes</div>

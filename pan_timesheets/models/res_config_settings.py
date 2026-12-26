@@ -6,6 +6,9 @@ from odoo import fields, models
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
+    pan_week_start = fields.Selection(
+        related="company_id.pan_week_start", readonly=False, required=True
+    )
     pan_timer_minimum = fields.Integer(
         related="company_id.pan_timer_minimum", readonly=False
     )
