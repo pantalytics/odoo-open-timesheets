@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "19.0"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: pipx run ruff==0.17.8 check . && pipx run ruff==0.17.8 format --check .
+      - run: for file in tools/e2e/*.cjs; do node --check "$file"; done
+      - name: Version bump
+        if: ${{ !cancelled() }}
+        env:
+          # A pull request against its target, a push against what was there before it.
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: tools/ci_version_bump.sh
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/ci_test.sh
