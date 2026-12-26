@@ -75,10 +75,12 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
             said.push(await cell(ann, "Design", 2).inputValue(), await cell(ann, "Design", 2).getAttribute("title"));
         }
         const left = await hoursOf(Ann, s.day(2));
+        said.push((await row(ann, "Design").locator(".pan_row_reason").innerText()).replace(/^\S+ \d+: /, ""));
+        await shot(ann, "wrong");
         await cell(ann, "Design", 2).fill("");
         await cell(ann, "Design", 2).press("Tab");
         await ann.settle();
-        const wanted = "abc,Type hours as 7:30 or 7.5,25,At most 24:00 a day";
+        const wanted = "abc,Type hours as 7:30 or 7.5,25,At most 24:00 a day,At most 24:00 a day";
         return (left === "" && said.join() === wanted) || [left, said];
     });
     await check("E05", "two entries in a cell, with descriptions", async () => {
@@ -116,7 +118,7 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await note("Entries copied: 6").waitFor();
         await type(ann, "Design", 4, "5");
         await ann.page.click(".pan_copy");
-        await note("There was nothing to copy.").waitFor();
+        await note("Entries copied: 0. Not copied, the day has hours: 10").waitFor();
         await note("Entries copied: 6").getByRole("button", {name: "Undo"}).click();
         await note("Entries kept, they were changed: 1").waitFor();
         const partly = [await days(), await hoursOf(Ann, s.day(4))].join(" ");
@@ -124,7 +126,7 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await ann.page.click(".pan_copy");
         await note("Entries copied: 6").waitFor();
         await ann.page.click(".pan_copy");
-        await note("There was nothing to copy.").first().waitFor();
+        await note("Entries copied: 0. Not copied, the day has hours: 10").first().waitFor();
         const now = await days();
         return (undone === before && partly === `${before} 5` && now === `${before}2,6`) || [before, undone, partly, now];
     });
@@ -340,6 +342,8 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await person(seat, Max).locator(".pan_open").click();
         await seat.page.locator(".o_form_view [name=name] input, .o_form_view [name=name] textarea").first().waitFor();
         const opened = await seat.page.locator(".o_breadcrumb").innerText();
+        // On the tab where the approver is.
+        await seat.page.locator("[name=pan_timesheet_approver_id]").waitFor();
         const ok = names.includes(Max.name) && !names.includes(Bob.name) && opened.includes(Max.name);
         return ok || [names, opened];
     });
@@ -377,6 +381,30 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await seat.page.locator(".o_menu_sections").getByText("My Week").first().click();
         await seat.page.waitForURL((url) => url.search.includes(s.day(0)));
         return (back === left && again === mine) || [left, back, mine, again];
+    });
+    await check("E36", "Back and a reload keep the filter and the search on Approve", async () => {
+        const seat = await sit(Boss.login);
+        await seat.go(`odoo/approve-timesheets?day=${s.day(-7)}`);
+        await seat.page.click(".pan_filter_missing");
+        await seat.page.fill(".pan_team_search", "bob");
+        await seat.settle();
+        const read = async () => {
+            await seat.page.locator(".pan_team_search").waitFor();
+            await seat.settle();
+            const names = await seat.page.locator(".pan_person .pan_open").allInnerTexts();
+            return [names.join(), await seat.page.inputValue(".pan_team_search"), await text(seat, ".btn-group .active")].join();
+        };
+        const left = await read();
+        await person(seat, Bob).locator(".pan_open").click();
+        await seat.page.locator(".pan_week_employee").waitFor();
+        await seat.settle();
+        const url = seat.page.url();
+        await seat.page.goBack();
+        const back = await read();
+        await seat.page.reload();
+        const again = await read();
+        const ok = left.startsWith(`${Bob.name},bob,Missing`) && back === left && again === left && !url.includes("search=");
+        return ok || [left, back, again, url];
     });
     await check("E31", "every colleague can be found as approver, and who misses the right is named", async () => {
         const seat = await sit("admin");
@@ -419,6 +447,18 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
                 said.push((await shown.innerText()).replace(/\s+/g, " ").trim(), await shown.evaluate((el) => el.tagName));
                 await shot(seat, `order-${login}`);
             }
+            // Who invoices hears the same, and not that the product is set up wrong.
+            const accountant = `invoices_${RUN}`;
+            await s.admin.create("res.users", {name: accountant, login: accountant, password: accountant, group_ids: [[4, await s.admin.ref("sales_team.group_sale_salesman_all_leads")], [4, await s.admin.ref("account.group_account_invoice")]]});
+            const seat = await sit(accountant);
+            await seat.go(`odoo/sales/${order}`);
+            await seat.page.locator("button", {hasText: "Create Invoice"}).first().click();
+            await seat.dialog().getByText("Regular invoice").click();
+            await seat.dialog().locator("button", {hasText: "Create Draft"}).first().click();
+            const words = seat.page.getByText("There is nothing to invoice yet. Hours to approve: 12:00");
+            await words.waitFor();
+            await shot(seat, "order-nothing");
+            seat.errors.length = 0; // the browser tells of the refusal
             return said.join() === "12 Hours To Approve,DIV,12 Hours To Approve,BUTTON" || said;
         } finally {
             await s.admin.call("res.company", "write", [[s.company], {pan_invoice_approved: false}]);
@@ -472,7 +512,7 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         const field = phone.page.locator(".pan_card input.pan_cell_input").first();
         await field.fill("abc");
         await field.press("Enter");
-        const why = await text(phone, ".pan_card_reason");
+        const why = await text(phone, ".pan_row_reason");
         await phone.page.locator(".pan_day_tab").nth(1).click();
         await phone.page.locator(".pan_day_tab.active", {hasText: String(Number(s.day(1).slice(-2)))}).waitFor();
         const marked = await phone.page.locator(".pan_day_tab").nth(2).locator(".pan_tab_unsaved").count();
@@ -483,6 +523,48 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await field.fill("");
         await field.press("Enter");
         return (why === "Type hours as 7:30 or 7.5" && marked === 1 && ok) || [why, marked, ok];
+    });
+    await check("E37", "a phone: Back asks before what was typed in the list of entries is lost", async () => {
+        const seat = await sit(Ann.login, {phone: true});
+        await seat.go("odoo/project");
+        await seat.page.locator(".o_menu_toggle").first().waitFor();
+        await seat.page.evaluate(() => odoo.__WOWL_DEBUG__.root.env.services.action.doAction("pan_timesheets.action_week"));
+        await seat.page.locator(".pan_day_tab").nth(2).click();
+        await seat.settle();
+        await seat.page.locator(".pan_card", {hasText: `Design ${RUN}`}).locator(".pan_cell_more").click();
+        await seat.dialog().locator(".pan_entry_value").first().fill("3:15");
+        await seat.dialog().locator(".pan_entry_name").first().fill("Sketch");
+        await shot(seat, "phone-entries");
+        await seat.page.goBack();
+        await seat.dialog().getByText("Not Saved").waitFor();
+        const said = await seat.dialog().innerText();
+        await shot(seat, "phone-not-saved");
+        await seat.dialog().getByRole("button", {name: "Stay"}).click();
+        const kept = await seat.dialog().locator(".pan_entry_value").first().inputValue();
+        await seat.dialog().locator(".modal-footer .btn-primary").click();
+        await seat.settle();
+        const now = [said.includes("3:15 Sketch"), kept, await hoursOf(Ann, s.day(2), s.design)];
+        return now.join() === "true,3:15,3.25" || [said, ...now];
+    });
+    await check("E38", "a phone: the week opens on the day that was chosen for the timer", async () => {
+        const seat = await sit(Cleo.login, {phone: true});
+        const mine = await new Session().login(Cleo.login);
+        const his = await new Session().login(Boss.login);
+        await his.call("pan.timesheet.week", "reopen_week", [s.day(0), Cleo.employee]);
+        await mine.call("pan.timesheet.timer", "start_timer", [s.project, s.build]);
+        const [{seen}] = (await his.call("pan.timesheet.week", "get_team", [s.today])).people.filter((p) => p.id === Cleo.employee);
+        await his.call("pan.timesheet.week", "approve_week", [s.today, [{id: Cleo.employee, seen}]]);
+        await seat.go("odoo/my-week");
+        await seat.page.click(".pan_timer_toggle");
+        await seat.page.click(".pan_timer_stop");
+        await seat.dialog().getByText("Which day?").waitFor();
+        const chosen = await seat.dialog().locator(".pan_chosen_day").innerText();
+        await shot(seat, "phone-which-day");
+        await seat.dialog().locator(".modal-footer .btn-primary").click();
+        await seat.page.waitForURL((url) => url.search.includes(s.day(-7)));
+        await seat.settle();
+        const now = [chosen, await text(seat, ".pan_day_foot span"), await text(seat, ".pan_day_tab.active")];
+        return (now[0].startsWith("Sunday") && now[1] === now[0] && now[2].includes(String(Number(s.day(-1).slice(-2))))) || now;
     });
     await check("E35", "a slow line: Stop waits for the description", async () => {
         const seat = await sit(Bob.login);
