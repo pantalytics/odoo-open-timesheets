@@ -44,6 +44,17 @@ export const timerService = {
             }
         }
 
+        // Start or Stop, as long as it has no answer: a second click is the same one.
+        let running = null;
+        function once(ask) {
+            if (!running) {
+                const forget = () => (running = null);
+                running = ask();
+                running.then(forget, forget);
+            }
+            return running;
+        }
+
         function refused() {
             return { timer: state.timer, changed: false, ask: false, closed: false };
         }
@@ -119,17 +130,14 @@ export const timerService = {
             async refresh() {
                 show(await orm.silent.call(MODEL, "get_timer"));
             },
-            async start(projectId, taskId, name) {
-                if (!(await isSaved())) {
-                    return refused();
-                }
+            start(projectId, taskId, name) {
                 const values = [projectId || false, taskId || false, name || false];
                 const start = () =>
                     handle(
                         orm.call(MODEL, "start_timer", [...values, state.timer.id || false]),
                         start
                     );
-                return start();
+                return once(async () => ((await isSaved()) ? start() : refused()));
             },
             update(projectId, taskId, name) {
                 const values = [state.timer.id, projectId || false, taskId || false, name || false];
@@ -143,11 +151,11 @@ export const timerService = {
                 mine.then(forget, forget);
                 return mine;
             },
-            async stop() {
+            stop() {
                 const { id } = state.timer;
-                return (await isSaved())
-                    ? handle(orm.call(MODEL, "stop_timer", [id]))
-                    : refused();
+                return once(async () =>
+                    (await isSaved()) ? handle(orm.call(MODEL, "stop_timer", [id])) : refused()
+                );
             },
             discard() {
                 confirmDiscard(state.timer.id);

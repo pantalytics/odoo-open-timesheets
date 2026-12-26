@@ -4,7 +4,7 @@ import { Component, useState } from "@odoo/owl";
 import { useAutofocus } from "@web/core/utils/hooks";
 import { Dialog } from "@web/core/dialog/dialog";
 import { deserializeDate } from "@web/core/l10n/dates";
-import { formatValue, parseValue } from "../format";
+import { formatValue, MOST_HOURS, parseValue, wrongReason } from "../format";
 
 /** A timer that ran very long was probably forgotten: how long was it? */
 export class LongTimerDialog extends Component {
@@ -20,7 +20,7 @@ export class LongTimerDialog extends Component {
     };
 
     setup() {
-        this.state = useState({ text: "", wrong: false });
+        this.state = useState({ text: "", wrong: "" });
         useAutofocus();
     }
 
@@ -40,7 +40,7 @@ export class LongTimerDialog extends Component {
 
     async confirm() {
         const hours = parseValue(this.state.text, "hours");
-        this.state.wrong = !hours || hours > 24;
+        this.state.wrong = wrongReason(hours || null, "hours", MOST_HOURS);
         if (!this.state.wrong) {
             await this.props.onConfirm(hours);
             this.props.close();

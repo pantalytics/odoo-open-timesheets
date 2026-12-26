@@ -2,6 +2,9 @@
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import { localization } from "@web/core/l10n/localization";
 import { deserializeDate } from "@web/core/l10n/dates";
+import { _t } from "@web/core/l10n/translation";
+
+export const MOST_HOURS = 24;
 
 /** Hours as 7:30, days as 0.5, in the numbers of the user's language. */
 export function formatValue(value, unit) {
@@ -30,6 +33,14 @@ export function parseValue(text, unit) {
         return minutes < 60 ? Number(clock[1] || 0) + minutes / 60 : null;
     }
     return /^(\d+([.,]\d*)?|[.,]\d+)$/.test(typed) ? Number(typed.replace(",", ".")) : null;
+}
+
+/** Why a value that was typed cannot be saved, or nothing. */
+export function wrongReason(value, unit, most) {
+    if (value === null) {
+        return unit === "days" ? _t("Type days as 1 or 0.5") : _t("Type hours as 7:30 or 7.5");
+    }
+    return value > most ? _t("At most %s a day", formatValue(most, unit)) : "";
 }
 
 /** Seconds as 1:02:03. */

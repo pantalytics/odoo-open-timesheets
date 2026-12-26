@@ -29,7 +29,10 @@ export class TaskTimer extends Component {
         }
     }
 
-    async toggle() {
+    async toggle(ev) {
+        if (ev.detail > 1) {
+            return; // the second click of a double one
+        }
         this.state.busy = true;
         try {
             if (this.isRunning) {

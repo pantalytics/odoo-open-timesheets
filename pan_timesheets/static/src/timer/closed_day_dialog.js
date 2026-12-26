@@ -29,6 +29,11 @@ export class ClosedDayDialog extends Component {
         return deserializeDate(this.props.day).toFormat("cccc d MMMM");
     }
 
+    /** With the weekday: it can be a week ago. */
+    get chosen() {
+        return this.state.day ? this.state.day.toFormat("cccc d MMMM") : "";
+    }
+
     get hours() {
         return formatValue(this.props.hours, "hours");
     }

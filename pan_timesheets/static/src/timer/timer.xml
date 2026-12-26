@@ -18,6 +18,7 @@
                 t-model="state.text"
                 t-on-keydown="(ev) => ev.key === 'Enter' and this.confirm()"
             />
+            <div t-if="state.wrong" class="pan_long_wrong small text-danger mt-1" t-esc="state.wrong" />
             <t t-set-slot="footer">
                 <button class="btn btn-primary" t-on-click="confirm">Save</button>
                 <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
@@ -35,6 +36,7 @@
             <p>Your hours on <t t-esc="approved" /> are approved.</p>
             <label class="form-label">Day</label>
             <DateTimeInput type="'date'" value="state.day" onChange="(day) => (this.state.day = day)" />
+            <div class="pan_chosen_day fw-bold mt-1" t-esc="chosen" />
             <t t-set-slot="footer">
                 <button class="btn btn-primary" t-att-disabled="!state.day" t-on-click="confirm">Save</button>
                 <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
