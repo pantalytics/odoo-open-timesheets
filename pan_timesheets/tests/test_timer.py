@@ -64,12 +64,8 @@ class TestTimer(TimesheetCase):
         timer = self.start()["timer"]
         self.write_hours(self.ann, MON, 1)
         self.approve(self.boss, self.ann)
-        with (
-            self.at("11 10:00:00"),
-            self.assertRaises(UserError),
-            self.env.cr.savepoint(),
-        ):
-            self.Timer.stop_timer(timer["id"])
+        with self.at("11 10:00:00"):
+            self.assertTrue(self.Timer.stop_timer(timer["id"])["closed"])
         self.assertEqual(self.Timer.get_timer()["id"], timer["id"])
         self.week(self.boss).reopen_week(str(MON), self.ann.id)
         self.project.allow_timesheets = False
@@ -115,7 +111,7 @@ class TestTimer(TimesheetCase):
             self.assertTrue(result["ask"])
             self.assertEqual(result["timer"]["id"], timer["id"])
             self.assertTrue(self.start(seen=timer["id"])["ask"])
-            for hours in (0, -1, 25):
+            for hours in (0, -1, 25, "6", True):
                 with (
                     self.subTest(hours=hours),
                     self.assertRaises(UserError),
@@ -189,6 +185,68 @@ class TestTimer(TimesheetCase):
         user = self.make_user("Nobody", USER)
         with self.assertRaises(UserError):
             self.env["pan.timesheet.timer"].with_user(user).start_timer(self.project.id)
+
+    def test_other_company(self):
+        """T14: the project chosen later is of another company: the hours are of the employee there."""
+        other = self.env["res.company"].create({"name": "Other"})
+        self.ann.user_id.company_ids += other
+        there = self.env["hr.employee"].create(
+            {
+                "name": "Ann there",
+                "user_id": self.ann.user_id.id,
+                "company_id": other.id,
+                "resource_calendar_id": False,
+            }
+        )
+        project = self.make_project("There", company_id=other.id)
+        Timer = self.Timer.with_context(allowed_company_ids=[self.company.id, other.id])
+        timer = Timer.start_timer()["timer"]
+        Timer.update_timer(timer["id"], project.id)
+        with self.at("11 10:00:00"):
+            self.assertFalse(Timer.stop_timer(timer["id"])["timer"])
+        self.assertEqual(self.hours(there, FRI), [1])
+        self.assertEqual(self.hours(self.ann, FRI), [])
+
+    def test_task_moved(self):
+        """T15: the task went to another project while the timer ran."""
+        other = self.make_project("Other")
+        timer = self.start()["timer"]
+        self.design.project_id = other
+        self.assertEqual(self.Timer.get_timer()["project"]["name"], "Other")
+        with self.at("11 10:00:00"):
+            self.assertFalse(self.Timer.stop_timer(timer["id"])["timer"])
+        line = self.Line.search([("employee_id", "=", self.ann.id)])
+        self.assertEqual((line.project_id, line.unit_amount), (other, 1))
+
+    def test_approved_day(self):
+        """T16: no start on a day that is approved; what ran already goes to an open day, and is never lost."""
+        timer = self.start()["timer"]
+        self.write_hours(self.ann, MON, 1)
+        self.approve(self.boss, self.ann)
+        with self.at("11 10:00:00"):
+            result = self.Timer.stop_timer(timer["id"])
+            self.assertEqual(result["closed"], {"day": str(FRI), "next": "2030-01-12"})
+            self.assertEqual(result["timer"]["id"], timer["id"])
+            result = self.start(seen=timer["id"])
+            self.assertEqual(result["closed"]["day"], str(FRI))
+            with self.assertRaises(UserError), self.env.cr.savepoint():
+                self.Timer.stop_timer(timer["id"], None, str(MON))
+            result = self.Timer.stop_timer(timer["id"], None, "2030-01-12")
+            self.assertFalse(result["timer"] or result["closed"])
+            self.assertEqual(self.hours(self.ann, "2030-01-12"), [1])
+            with self.assertRaises(UserError) as refused, self.env.cr.savepoint():
+                self.start()
+            self.assertIn("01/11/2030", str(refused.exception))
+        self.assertFalse(self.Timer.get_timer())
+
+    def test_uninstall_approved(self):
+        """X03: at the uninstallation nobody can choose another day any more: the hours are written on the approved."""
+        self.start()
+        self.write_hours(self.ann, MON, 1)
+        self.approve(self.boss, self.ann)
+        with self.at("11 10:00:00"):
+            uninstall_hook(self.env)
+        self.assertEqual(self.hours(self.ann, FRI), [1])
 
     def test_uninstall(self):
         """X03: the hours of running timers are written, one that cannot be is no reason to stop."""

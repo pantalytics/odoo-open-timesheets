@@ -158,4 +158,4 @@ class TestRpc(HttpCase):
         timer = self.call("ann", TIMER, "start_timer", self.project.id)["timer"]
         self.assertTrue(self.call("bob", TIMER, "stop_timer", timer["id"])["changed"])
         result = self.call("ann", TIMER, "stop_timer", timer["id"])
-        self.assertEqual(result, {"timer": False, "changed": False, "ask": False})
+        self.assertEqual(set(result.values()), {False})

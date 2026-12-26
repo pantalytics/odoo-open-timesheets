@@ -1,12 +1,16 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import math
+from datetime import timedelta
 
 import pytz
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
+from odoo.tools import format_date
 
+from ..tools import days_between
+from .guard import own
 from .reminder import USER
 
 # A timer that ran longer was probably forgotten.
@@ -45,19 +49,20 @@ class TimesheetTimer(models.Model):
         timer = self._get_mine()
         if not timer:
             return False
+        project, task = timer._get_place()
         return {
             "id": timer.id,
-            "project": timer.project_id.id
-            and {"id": timer.project_id.id, "name": timer.project_id.display_name},
-            "task": timer.task_id.id
-            and {"id": timer.task_id.id, "name": timer.task_id.display_name},
+            "project": project.id and {"id": project.id, "name": project.display_name},
+            "task": task.id and {"id": task.id, "name": task.display_name},
             "name": timer.name or "",
             "seconds": timer._get_seconds(),
+            "day": str(timer._get_day()),
         }
 
     @api.model
     def start_timer(self, project_id=False, task_id=False, name=False, seen=False):
-        """Start one. ``seen`` is the timer this screen shows: that one is stopped first, and its hours written.
+        """Start one, not on a day that is approved: it could not be stopped. ``seen`` is the timer this screen shows:
+        that one is stopped first, and its hours written.
 
         When another one runs, somebody started it in another tab: nothing happens and the screen shows it.
         """
@@ -73,8 +78,11 @@ class TimesheetTimer(models.Model):
         if running:
             if running._get_seconds() > ASK_AFTER * 3600:
                 return self._answer(ask=True)
+            closed = running._get_closed()
+            if closed:
+                return self._answer(closed=closed)
             running._book()
-        self.sudo().create(
+        timer = self.sudo().create(
             {
                 "user_id": self.env.uid,
                 "employee_id": employee.id,
@@ -84,6 +92,8 @@ class TimesheetTimer(models.Model):
                 "started_on": fields.Datetime.now(),
             }
         )
+        if timer._get_closed():
+            timer._raise_closed(timer._get_day())
         return self._answer()
 
     @api.model
@@ -94,8 +104,11 @@ class TimesheetTimer(models.Model):
         project, task = self.env["pan.timesheet.week"]._check_project(
             project_id, task_id, optional=True
         )
+        employee = timer._get_worker(project, task)
+        self.env["pan.timesheet.lock"]._touch(employee)
         timer.write(
             {
+                "employee_id": employee.id,
                 "project_id": project.id,
                 "task_id": task.id,
                 "name": (name or "").strip(),
@@ -104,8 +117,9 @@ class TimesheetTimer(models.Model):
         return self._answer()
 
     @api.model
-    def stop_timer(self, timer_id, hours=None):
-        """Write the hours. The timer keeps running when that is refused: the error undoes everything."""
+    def stop_timer(self, timer_id, hours=None, day=None):
+        """Write the hours, on the day it was started or on this ``day``. When that day was approved meanwhile the
+        answer asks for another one. The timer keeps running when it is refused: the error undoes everything."""
         timer = self._get_mine()
         if timer:
             self.env["pan.timesheet.lock"]._touch(timer.employee_id)
@@ -113,7 +127,11 @@ class TimesheetTimer(models.Model):
             return self._answer(changed=True)
         if hours is None and timer._get_seconds() > ASK_AFTER * 3600:
             return self._answer(ask=True)
-        timer._book(hours)
+        day = fields.Date.to_date(day) or None
+        closed = not day and timer._get_closed()
+        if closed:
+            return self._answer(closed=closed)
+        timer._book(hours, day)
         return self._answer()
 
     @api.model
@@ -138,7 +156,13 @@ class TimesheetTimer(models.Model):
         timer = self.get_timer()
         if not flags:
             self.env.user._bus_send("pan_timesheets.timer", {"timer": timer})
-        return {"timer": timer, "changed": False, "ask": False, **flags}
+        return {
+            "timer": timer,
+            "changed": False,
+            "ask": False,
+            "closed": False,
+            **flags,
+        }
 
     @api.model
     def _get_employee(self, project_id, task_id):
@@ -155,6 +179,45 @@ class TimesheetTimer(models.Model):
         if not employee:
             raise UserError(self.env._("There is no employee for your user."))
         return employee
+
+    def _get_place(self):
+        """The project and task now: a task that moved took its timer along."""
+        self.ensure_one()
+        timer = self.sudo()
+        task = timer.task_id
+        if task and not task.project_id:
+            task = task.browse()  # made private: the project is what is left
+        return task.project_id or timer.project_id, task
+
+    def _get_worker(self, project, task):
+        """Whose hours these are when it is on this project: of the company of the project, when that has one."""
+        self.ensure_one()
+        company = (task.sudo() or project.sudo()).company_id
+        if not company or company == self.sudo().employee_id.company_id:
+            return self.sudo().employee_id
+        return self._get_employee(project.id, task.id)
+
+    def _get_closed(self):
+        """False, or the approved day this timer is of, with the next one that is open."""
+        self.ensure_one()
+        day = self._get_day()
+        employee = self._get_worker(*self._get_place())
+        last = day + timedelta(days=62)
+        closed = self.env["pan.timesheet.approval"]._get_closed_days(
+            employee, day, last
+        )[employee.id]
+        if day not in closed:
+            return False
+        following = next((d for d in days_between(day, last) if d not in closed), day)
+        return {"day": str(day), "next": str(following)}
+
+    def _raise_closed(self, day):
+        raise UserError(
+            self.env._(
+                "Your hours on %s are approved. Ask your approver to reopen them.",
+                format_date(self.env, day),
+            )
+        )
 
     def _get_seconds(self):
         self.ensure_one()
@@ -175,16 +238,20 @@ class TimesheetTimer(models.Model):
         )
         return pytz.utc.localize(self.started_on).astimezone(zone).date()
 
-    def _book(self, hours=None, uninstall=False):
-        """Turn the timer into hours, with the rights of its user."""
+    def _book(self, hours=None, day=None, uninstall=False):
+        """Turn the timer into hours, with the rights of its user. At the uninstallation nobody can choose another day
+        or project any more: the hours are written as they are."""
         self.ensure_one()
         timer = self.sudo()
-        if not timer.project_id:
+        project, task = timer._get_place()
+        if not project:
             raise UserError(
                 self.env._("Choose a project first. The timer keeps running.")
             )
         if hours is None:
             hours = timer._get_hours()
+        elif isinstance(hours, bool) or not isinstance(hours, int | float):
+            raise UserError(self.env._("Type a number of hours."))
         elif not 0 < hours <= 24:
             raise UserError(self.env._("Choose more than 0 and at most 24 hours."))
         user = timer.user_id
@@ -193,18 +260,19 @@ class TimesheetTimer(models.Model):
             .with_user(user)
             .with_context(allowed_company_ids=user.company_ids.ids)
         )
-        if not uninstall:
-            Line.env["pan.timesheet.week"]._check_project(
-                timer.project_id.id, timer.task_id.id
-            )
-        day = timer._get_day()
+        if uninstall:
+            Line = own(Line)
+        else:
+            Line.env["pan.timesheet.week"]._check_project(project.id, task.id)
+        day = day or timer._get_day()
+        employee = timer._get_worker(project, task)
         entry = Line.browse()
         if not timer.name:
             entry = Line.search(
                 [
-                    ("employee_id", "=", timer.employee_id.id),
-                    ("project_id", "=", timer.project_id.id),
-                    ("task_id", "=", timer.task_id.id),
+                    ("employee_id", "=", employee.id),
+                    ("project_id", "=", project.id),
+                    ("task_id", "=", task.id),
                     ("date", "=", day),
                     ("name", "=", "/"),
                     ("pan_approval_state", "=", "open"),
@@ -216,9 +284,9 @@ class TimesheetTimer(models.Model):
         else:
             entry = Line.create(
                 {
-                    "employee_id": timer.employee_id.id,
-                    "project_id": timer.project_id.id,
-                    "task_id": timer.task_id.id,
+                    "employee_id": employee.id,
+                    "project_id": project.id,
+                    "task_id": task.id,
                     "date": day,
                     "name": timer.name or "/",
                     "unit_amount": hours,
