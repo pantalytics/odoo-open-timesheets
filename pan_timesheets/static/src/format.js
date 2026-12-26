@@ -14,11 +14,15 @@ export function formatValue(value, unit) {
     return `${sign}${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-/** What somebody types: 7:30, 7.5 or 7,5. Nothing is 0, and null is not a number of hours or days. */
+/** What somebody types: 7:30, 7.5, 7,5, 8h or 7h30. Nothing is 0, and null is not a number of hours or days. */
 export function parseValue(text, unit) {
-    const typed = text.trim();
+    let typed = text.trim();
     if (!typed) {
         return 0;
+    }
+    if (unit !== "days") {
+        // The u of uur is an h here.
+        typed = typed.replace(/^(\d{1,2}) ?[uh] ?(\d{1,2})$/i, "$1:$2").replace(/(\d) ?[uh]$/i, "$1");
     }
     const clock = unit !== "days" && typed.match(/^(\d{0,2}):(\d{1,2})$/);
     if (clock) {

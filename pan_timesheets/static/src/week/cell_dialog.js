@@ -10,9 +10,11 @@ export class CellDialog extends Component {
     static components = { Dialog };
     static props = {
         title: String,
+        name: String,
         unit: String,
         lines: Array,
         readonly: Boolean,
+        canAdd: Boolean,
         onConfirm: Function,
         close: Function,
     };
@@ -25,13 +27,20 @@ export class CellDialog extends Component {
         }));
         this.nextKey = -1;
         this.state = useState({ lines });
-        if (!this.props.readonly) {
+        if (!this.props.readonly && this.props.canAdd) {
             this.add(Boolean(lines.length));
         }
     }
 
+    /** The hours of an entry. 0:20 of a third of an hour, or a correction below zero: what was not typed over goes
+     * back as it came. */
+    getValue(line) {
+        const isSame = line.id && line.text === formatValue(line.value, this.props.unit);
+        return isSame ? line.value : parseValue(line.text, this.props.unit);
+    }
+
     get total() {
-        const values = this.state.lines.map((line) => parseValue(line.text, this.props.unit) || 0);
+        const values = this.state.lines.map((line) => this.getValue(line) || 0);
         return formatValue(
             values.reduce((a, b) => a + b, 0),
             this.props.unit
@@ -39,7 +48,7 @@ export class CellDialog extends Component {
     }
 
     get canAdd() {
-        return !this.props.readonly && this.state.lines.at(-1)?.text;
+        return !this.props.readonly && this.props.canAdd && this.state.lines.at(-1)?.text;
     }
 
     add(onlyWhenAllLocked = false) {
@@ -52,16 +61,33 @@ export class CellDialog extends Component {
         this.state.lines = this.state.lines.filter((other) => other !== line);
     }
 
+    onKeydown(ev) {
+        if (ev.key === "Enter" && !ev.isComposing && !this.props.readonly) {
+            ev.preventDefault();
+            return this.confirm();
+        }
+    }
+
     async confirm() {
+        if (this.isBusy) {
+            return;
+        }
+        this.isBusy = true;
+        try {
+            await this.save();
+        } finally {
+            this.isBusy = false;
+        }
+    }
+
+    async save() {
         let wrong = false;
         const lines = [];
         for (const line of this.state.lines.filter((line) => !line.locked)) {
-            const typed = parseValue(line.text, this.props.unit);
-            line.wrong = typed === null;
+            const value = this.getValue(line);
+            line.wrong = value === null || (!value && Boolean(line.name.trim()));
             wrong = wrong || line.wrong;
-            // 0:20 of a third of an hour: what was not typed goes back as it came.
-            const same = line.id && line.text === formatValue(line.value, this.props.unit);
-            lines.push({ id: line.id || false, value: same ? line.value : typed, name: line.name });
+            lines.push({ id: line.id || false, value, name: line.name });
         }
         if (!wrong) {
             await this.props.onConfirm(lines);

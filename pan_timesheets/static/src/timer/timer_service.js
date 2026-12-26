@@ -5,6 +5,7 @@ import { browser } from "@web/core/browser/browser";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { session } from "@web/session";
+import { ClosedDayDialog } from "./closed_day_dialog";
 import { LongTimerDialog } from "./long_timer_dialog";
 
 const MODEL = "pan.timesheet.timer";
@@ -29,7 +30,14 @@ export const timerService = {
             }
         }
 
-        async function handle(call, again) {
+        /** Stop with the answers to what was asked, and then do what it was stopped for. */
+        async function finish(args, again) {
+            const answer = await handle(orm.call(MODEL, "stop_timer", args), again, args[1]);
+            const isDone = !answer.changed && !answer.ask && !answer.closed;
+            return isDone && again ? again() : answer;
+        }
+
+        async function handle(call, again, hours = false) {
             const result = await call;
             show(result.timer);
             if (result.changed) {
@@ -37,12 +45,13 @@ export const timerService = {
             } else if (result.ask) {
                 dialog.add(LongTimerDialog, {
                     seconds: result.timer.seconds,
-                    onConfirm: async (hours) => {
-                        const answer = await handle(
-                            orm.call(MODEL, "stop_timer", [result.timer.id, hours])
-                        );
-                        return !answer.changed && again ? again() : answer;
-                    },
+                    day: result.timer.day,
+                    onConfirm: (hours) => finish([result.timer.id, hours], again),
+                });
+            } else if (result.closed) {
+                dialog.add(ClosedDayDialog, {
+                    ...result.closed,
+                    onConfirm: (day) => finish([result.timer.id, hours || null, day], again),
                 });
             }
             return result;

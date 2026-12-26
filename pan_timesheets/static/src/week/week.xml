@@ -32,9 +32,10 @@
                     autocomplete="off"
                     enterkeyhint="done"
                     class="pan_cell_input"
-                    t-att-class="{ pan_cell_wrong: state.wrong or props.failed }"
+                    t-att-class="{ pan_cell_wrong: title, 'text-muted': status === 'saving' }"
+                    t-att-title="title || undefined"
                     t-att-aria-label="props.label"
-                    t-att-aria-invalid="state.wrong ? 'true' : undefined"
+                    t-att-aria-invalid="title ? 'true' : undefined"
                     t-att-data-row="props.position[0]"
                     t-att-data-column="props.position[1]"
                     t-att-value="text"
@@ -78,7 +79,7 @@
                 <div t-if="row.task" class="text-truncate" t-att-title="row.task.name" t-esc="row.task.name" />
             </div>
             <button
-                t-if="week.is_own and week.first &lt;= week.today and week.today &lt;= week.last"
+                t-if="isTiming(row) or (canStart and !row.locked)"
                 class="pan_row_timer btn btn-link px-2"
                 t-att-class="{ 'pan_row_timing text-success': isTiming(row) }"
                 t-on-click="() => this.toggleTimer(row)"
@@ -148,14 +149,15 @@
                 <tr t-foreach="rows" t-as="row" t-key="rowKey(row)" class="pan_week_row">
                     <th class="pan_week_title fw-normal" t-call="pan_timesheets.RowTitle" />
                     <td t-foreach="days" t-as="day" t-key="day.date" class="p-0" t-att-class="{ pan_today: day.isToday, pan_off: !day.expected }">
-                        <Cell t-key="failedKey(row, day.date)"
+                        <Cell t-key="cellKey(row, day.date)"
                             cell="row.cells[day.date] || false"
                             unit="week.unit"
                             label="label(row, day)"
-                            locked="day.closed"
-                            failed="state.failed[failedKey(row, day.date)] || false"
+                            locked="day.closed or (row.locked and !row.cells[day.date]) or false"
+                            draft="state.drafts[cellKey(row, day.date)] || false"
                             position="[row_index, day_index]"
-                            onSave="(value, seen, text) => this.saveCell(row, day.date, value, seen, text)"
+                            onSave="(text, seen) => this.saveCell(row, day.date, text, seen)"
+                            onReset="() => this.resetCell(row, day.date)"
                             onOpen="() => this.openCell(row, day)"
                             onMove.bind="move"
                         />
@@ -217,14 +219,15 @@
         <div class="pan_cards">
             <div t-foreach="rows" t-as="row" t-key="rowKey(row) + state.day" class="pan_card d-flex align-items-center border-bottom">
                 <div class="flex-grow-1 overflow-hidden" t-call="pan_timesheets.RowTitle" />
-                <Cell t-key="failedKey(row, day.date)"
+                <Cell t-key="cellKey(row, day.date)"
                     cell="row.cells[day.date] || false"
                     unit="week.unit"
                     label="label(row, day)"
-                    locked="day.closed"
-                    failed="state.failed[failedKey(row, day.date)] || false"
+                    locked="day.closed or (row.locked and !row.cells[day.date]) or false"
+                    draft="state.drafts[cellKey(row, day.date)] || false"
                     position="[row_index, 0]"
-                    onSave="(value, seen, text) => this.saveCell(row, day.date, value, seen, text)"
+                    onSave="(text, seen) => this.saveCell(row, day.date, text, seen)"
+                            onReset="() => this.resetCell(row, day.date)"
                     onOpen="() => this.openCell(row, day)"
                     onMove.bind="move"
                 />
@@ -268,6 +271,7 @@
 
     <t t-name="pan_timesheets.CellDialog">
         <Dialog title="props.title" size="'md'">
+            <div class="pan_entry_place mb-3 text-break" t-esc="props.name" />
             <div t-foreach="state.lines" t-as="line" t-key="line.key" class="pan_entry d-flex gap-2 mb-2">
                 <input
                     class="pan_entry_value form-control text-end"
@@ -277,9 +281,10 @@
                     aria-label="Time Spent"
                     t-att-placeholder="props.unit === 'days' ? '1' : '0:00'"
                     t-att-disabled="props.readonly or line.locked"
+                    t-on-keydown="onKeydown"
                     t-model="line.text"
                 />
-                <input class="pan_entry_name form-control" placeholder="Description" aria-label="Description" t-att-disabled="props.readonly or line.locked" t-model="line.name" />
+                <input class="pan_entry_name form-control" placeholder="Description" aria-label="Description" t-att-disabled="props.readonly or line.locked" t-on-keydown="onKeydown" t-model="line.name" />
                 <button t-if="!props.readonly and !line.locked" class="btn btn-link px-2" title="Delete" aria-label="Delete" t-on-click="() => this.remove(line)">
                     <i class="fa fa-trash-o" />
                 </button>

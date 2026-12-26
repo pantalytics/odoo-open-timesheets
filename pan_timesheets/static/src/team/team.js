@@ -1,6 +1,6 @@
 // Copyright 2026 Pantalytics B.V.
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-import { Component, onMounted, onWillStart, useState } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, useState } from "@odoo/owl";
 import { CheckBox } from "@web/core/checkbox/checkbox";
 import { serializeDate, deserializeDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
@@ -31,6 +31,8 @@ export class TimesheetTeam extends Component {
             getLocalState: () => ({ day: this.state.team.first, filter: this.state.filter }),
         });
         onWillStart(() => this.load(day || takeStartDay()));
+        this.closeChanged = () => {};
+        onWillUnmount(() => this.closeChanged());
         onMounted(() => keepDay(this.state.team.first));
     }
 
@@ -48,9 +50,20 @@ export class TimesheetTeam extends Component {
         return this.state.team.people.filter((person) => person.waiting);
     }
 
+    get withoutApprover() {
+        return this.state.team.people.filter((person) => !person.has_approver);
+    }
+
+    /** The days of somebody, when the weeks of their company are not those of the screen. */
+    otherWeek({ first, last }) {
+        return first === this.state.team.first ? "" : formatPeriod(first, last);
+    }
+
     get people() {
         const text = this.state.search.trim().toLowerCase();
-        const people = this.state.filter === "waiting" ? this.waiting : this.state.team.people;
+        const people =
+            { waiting: this.waiting, no_approver: this.withoutApprover }[this.state.filter] ||
+            this.state.team.people;
         return people.filter((person) => person.name.toLowerCase().includes(text));
     }
 
@@ -88,12 +101,13 @@ export class TimesheetTeam extends Component {
     }
 
     goTo(day) {
+        this.closeChanged();
         return this.load(day);
     }
 
     open(person) {
         return this.action.doAction("pan_timesheets.action_week", {
-            additionalContext: { active_id: person.id, pan_day: this.state.team.first },
+            additionalContext: { active_id: person.id, pan_day: person.first },
         });
     }
 
@@ -102,14 +116,19 @@ export class TimesheetTeam extends Component {
             return;
         }
         this.state.isBusy = true;
+        this.closeChanged();
+        const { period } = this;
         const { first } = this.state.team;
         try {
-            const seen = people.map(({ id, seen }) => ({ id, seen }));
+            const seen = people.map(({ id, seen, first }) => ({ id, seen, first }));
             const { changed } = await this.orm.call(MODEL, "approve_week", [first, seen]);
             this.state.selected = {};
             if (changed.length) {
-                this.notification.add(
-                    _t("Not approved, the hours were changed: %s", changed.join(", ")),
+                this.closeChanged = this.notification.add(
+                    _t("%(week)s: not approved, the hours were changed: %(names)s", {
+                        week: period,
+                        names: changed.join(", "),
+                    }),
                     { type: "warning", sticky: true }
                 );
             }

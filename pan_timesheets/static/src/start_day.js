@@ -2,9 +2,25 @@
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import { browser } from "@web/core/browser/browser";
 import { router } from "@web/core/browser/router";
+import { user } from "@web/core/user";
 
 // The day in the link of a mail, or of the page that is reloaded: for the first screen only.
-let day = new URL(browser.location.href).searchParams.get("day");
+const link = new URL(browser.location.href).searchParams;
+let day = link.get("day");
+
+/** The company a mail is about comes first, before anything is asked from the server. */
+export function useCompany(id) {
+    const active = user.activeCompanies.map((company) => company.id);
+    if (user.allowedCompanies.some((company) => company.id === id) && active[0] !== id) {
+        user.activateCompanies([id, ...active.filter((other) => other !== id)], {
+            includeChildCompanies: false,
+            reload: false,
+        });
+    }
+}
+if (link.has("company")) {
+    useCompany(Number(link.get("company")));
+}
 
 export function takeStartDay() {
     const start = /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? day : false;
@@ -13,5 +29,5 @@ export function takeStartDay() {
 }
 
 export function keepDay(first) {
-    router.replaceState({ day: first });
+    router.replaceState({ day: first, company: undefined });
 }

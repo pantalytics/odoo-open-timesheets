@@ -164,12 +164,8 @@
 .pan_timer_menu {
     width: 20rem;
     max-width: 100%;
+}
 
-    @include media-breakpoint-down(md) {
-        width: 100%;
-    }
-
-    .pan_timer_field input {
-        width: 100%;
-    }
+.pan_timer_field input {
+    width: 100%;
 }

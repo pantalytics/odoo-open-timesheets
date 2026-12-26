@@ -1,7 +1,8 @@
 // Copyright 2026 Pantalytics B.V.
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import { Component, useRef, useState } from "@odoo/owl";
-import { formatValue, parseValue } from "../format";
+import { _t } from "@web/core/l10n/translation";
+import { formatValue } from "../format";
 
 /** One day of one line: a field to type in, or the total of what cannot be typed over. */
 export class Cell extends Component {
@@ -11,16 +12,18 @@ export class Cell extends Component {
         unit: String,
         label: String,
         locked: Boolean,
-        failed: { type: [String, Boolean], optional: true },
+        // What was typed and is not in the week yet: {text, status}, of which wrong and failed are not saved.
+        draft: { type: [Object, Boolean], optional: true },
         position: Array,
         onSave: Function,
+        onReset: Function,
         onOpen: Function,
         onMove: Function,
     };
 
     setup() {
         this.input = useRef("input");
-        this.state = useState({ text: null, wrong: false });
+        this.state = useState({ text: null });
     }
 
     get lines() {
@@ -41,7 +44,20 @@ export class Cell extends Component {
     }
 
     get text() {
-        return this.state.text ?? (this.props.failed || this.stored);
+        return this.state.text ?? (this.props.draft ? this.props.draft.text : this.stored);
+    }
+
+    get status() {
+        return this.state.text === null && this.props.draft ? this.props.draft.status : "";
+    }
+
+    get title() {
+        if (this.status === "wrong") {
+            return this.props.unit === "days"
+                ? _t("Type days as 1 or 0.5")
+                : _t("Type hours as 7:30 or 7.5");
+        }
+        return this.status === "failed" ? _t("Not Saved") : "";
     }
 
     get names() {
@@ -65,24 +81,15 @@ export class Cell extends Component {
 
     onInput(ev) {
         this.state.text = ev.target.value;
-        this.state.wrong = false;
     }
 
-    /** Leaving the field saves it. What is no number stays there, in red. */
+    /** Leaving the field saves it, and tries again what was not saved. */
     commit() {
-        if (this.state.text === null) {
-            return;
-        }
-        const value = parseValue(this.state.text, this.props.unit);
-        if (value === null) {
-            this.state.wrong = true;
-            return;
-        }
-        const text = this.state.text;
-        this.state.text = null;
-        const isSame = text === this.stored || value === (this.props.cell ? this.props.cell.value : 0);
-        if (!isSame || this.props.failed) {
-            this.props.onSave(value, this.seen, text);
+        const { draft } = this.props;
+        const text = this.state.text ?? (this.status === "failed" ? draft.text : null);
+        if (text !== null) {
+            this.state.text = null;
+            this.props.onSave(text, draft ? draft.seen : this.seen);
         }
     }
 
@@ -99,23 +106,19 @@ export class Cell extends Component {
         if (ev.key === "Escape") {
             ev.preventDefault();
             this.state.text = null;
-            this.state.wrong = false;
+            this.props.onReset();
         } else if (ev.altKey && ev.key === "ArrowDown") {
             ev.preventDefault();
             this.open();
         } else if (moves[ev.key]) {
             ev.preventDefault();
             this.commit();
-            if (!this.state.wrong) {
-                this.props.onMove(this.props.position, moves[ev.key]);
-            }
+            this.props.onMove(this.props.position, moves[ev.key]);
         }
     }
 
     open() {
         this.commit();
-        if (!this.state.wrong) {
-            this.props.onOpen();
-        }
+        this.props.onOpen();
     }
 }

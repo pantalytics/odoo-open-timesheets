@@ -3,13 +3,14 @@
 import { Component, useState } from "@odoo/owl";
 import { useAutofocus } from "@web/core/utils/hooks";
 import { Dialog } from "@web/core/dialog/dialog";
+import { deserializeDate } from "@web/core/l10n/dates";
 import { formatValue, parseValue } from "../format";
 
 /** A timer that ran very long was probably forgotten: how long was it? */
 export class LongTimerDialog extends Component {
     static template = "pan_timesheets.LongTimerDialog";
     static components = { Dialog };
-    static props = { seconds: Number, onConfirm: Function, close: Function };
+    static props = { seconds: Number, day: String, onConfirm: Function, close: Function };
 
     setup() {
         this.state = useState({ text: "", wrong: false });
@@ -18,6 +19,11 @@ export class LongTimerDialog extends Component {
 
     get ran() {
         return formatValue(this.props.seconds / 3600, "hours");
+    }
+
+    /** The hours go to the day it was started, which is not always today. */
+    get day() {
+        return deserializeDate(this.props.day).toFormat("cccc d MMMM");
     }
 
     async confirm() {

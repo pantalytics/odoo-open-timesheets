@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test } from "@odoo/hoot";
 import { makeMockEnv, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { localization } from "@web/core/l10n/localization";
 import { formatClock, formatPeriod, formatValue, parseValue } from "@pan_timesheets/format";
-import { withAdded } from "@pan_timesheets/week/week";
+import { keepRows } from "@pan_timesheets/week/week";
 
 describe.current.tags("headless");
 beforeEach(() => makeMockEnv());
@@ -17,6 +17,14 @@ test("hours as people type them", () => {
         [" 8 ", 8],
         [":15", 0.25],
         [",25", 0.25],
+        ["8u", 8],
+        ["8 h", 8],
+        ["7,5H", 7.5],
+        ["7h30", 7.5],
+        ["7u30", 7.5],
+        ["7h75", null],
+        ["u", null],
+        ["8x", null],
         ["7:", null],
         ["", 0],
         ["0", 0],
@@ -55,7 +63,9 @@ test("a period says only what differs", () => {
     expect(formatPeriod("2029-12-31", "2030-01-06")).toBe("31 December 2029 – 6 January 2030");
 });
 
-test("a line that was added is there once", () => {
-    const row = (project, task) => ({ project: { id: project }, task: task && { id: task } });
-    expect(withAdded([row(1, 2)], [row(1, 2), row(1, false)])).toEqual([row(1, 2), row(1, false)]);
+test("lines keep their place, emptied ones too, and new ones come last", () => {
+    const row = (id, cells = {}) => ({ project: { id }, task: false, cells });
+    const shown = [row(3, { a: 1 }), row(1), row(2, { a: 1 })];
+    const now = [row(0, { a: 5 }), row(2, { a: 2 }), row(3)];
+    expect(keepRows(shown, now)).toEqual([row(3), row(1), row(2, { a: 2 }), row(0, { a: 5 })]);
 });

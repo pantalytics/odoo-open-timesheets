@@ -20,6 +20,9 @@
                     <button class="pan_filter_waiting btn btn-secondary" t-att-class="{ active: state.filter === 'waiting' }" t-on-click="() => (this.state.filter = 'waiting')">
                         To Approve (<t t-esc="waiting.length" />)
                     </button>
+                    <button t-if="withoutApprover.length or state.filter === 'no_approver'" class="pan_filter_no_approver btn btn-secondary" t-att-class="{ active: state.filter === 'no_approver' }" t-on-click="() => (this.state.filter = 'no_approver')">
+                        No Approver (<t t-esc="withoutApprover.length" />)
+                    </button>
                 </div>
                 <input class="pan_team_search form-control w-auto" type="search" placeholder="Search..." aria-label="Search" t-model="state.search" />
             </div>
@@ -34,6 +37,7 @@
                         <div class="ms-auto"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="person.state" /></t></div>
                         <button t-if="person.waiting" class="pan_approve btn text-nowrap btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
                     </div>
+                    <div t-if="otherWeek(person)" class="text-muted small" t-esc="otherWeek(person)" />
                     <div class="d-flex gap-3">
                         <span><b t-esc="format(person.value, person)" /><span t-if="person.expected !== null" class="text-muted"> / <t t-esc="format(person.expected, person)" /></span></span>
                         <span t-if="person.waiting" class="text-muted">To Approve <t t-esc="format(person.open, person)" /></span>
@@ -62,7 +66,7 @@
                                 <span class="visually-hidden" t-esc="person.name" />
                             </CheckBox>
                         </td>
-                        <td><button class="pan_open btn btn-link p-0" t-on-click="() => this.open(person)" t-esc="person.name" /></td>
+                        <td><button class="pan_open btn btn-link p-0" t-on-click="() => this.open(person)" t-esc="person.name" /><div t-if="otherWeek(person)" class="text-muted small" t-esc="otherWeek(person)" /></td>
                         <td class="text-end" t-esc="format(person.value, person)" />
                         <t t-if="person.expected !== null">
                             <td class="text-end text-muted" t-esc="format(person.expected, person)" />

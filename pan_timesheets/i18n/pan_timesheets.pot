@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 13:26+0000\n"
-"PO-Revision-Date: 2026-12-26 13:26+0000\n"
+"POT-Creation-Date: 2026-12-26 14:42+0000\n"
+"PO-Revision-Date: 2026-12-26 14:42+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -25,6 +25,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_timesheets/models/week.py:0
 msgid "%(task)s is not a task of %(project)s."
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.js:0
+msgid "%(week)s: not approved, the hours were changed: %(names)s"
 msgstr ""
 
 #. module: pan_timesheets
@@ -194,23 +200,18 @@ msgid "Approver Reminder Interval"
 msgstr ""
 
 #. module: pan_timesheets
-#: model:ir.model.fields,help:pan_timesheets.field_hr_employee__pan_timesheet_approver_id
-msgid "Approves the hours of this employee. Without one, the manager does."
-msgstr ""
-
-#. module: pan_timesheets
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
 msgid "At least"
 msgstr ""
 
 #. module: pan_timesheets
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
-msgid "By mail, when hours are missing"
+msgid "By email, when hours are missing"
 msgstr ""
 
 #. module: pan_timesheets
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
-msgid "By mail, when hours wait for approval"
+msgid "By email, when hours wait for approval"
 msgstr ""
 
 #. module: pan_timesheets
@@ -310,6 +311,12 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "Day"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 msgid "Delete"
 msgstr ""
@@ -332,7 +339,8 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
-#: code:addons/pan_timesheets/static/src/timer/timer_systray.js:0
+#: code:addons/pan_timesheets/static/src/timer/timer_form.js:0
+#: code:addons/pan_timesheets/static/src/week/week.js:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
 msgid "Discard"
@@ -340,7 +348,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/timer/timer_systray.js:0
+#: code:addons/pan_timesheets/static/src/timer/timer_form.js:0
 msgid "Discard Timer"
 msgstr ""
 
@@ -348,6 +356,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_account_analytic_line__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee_public__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_hr_version__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_ir_http__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__display_name
@@ -357,7 +366,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_week__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_res_company__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__display_name
-#: model:ir.model.fields,field_description:pan_timesheets.field_resource_resource__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_resource_calendar__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_resource_calendar_leaves__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_timesheets_analysis_report__display_name
 msgid "Display Name"
 msgstr ""
@@ -372,6 +382,11 @@ msgstr ""
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__pan_timesheet_reminder__kind__employee
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.approval_search
 msgid "Employee"
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_hr_version
+msgid "Employee Contract"
 msgstr ""
 
 #. module: pan_timesheets
@@ -393,6 +408,12 @@ msgid "Employees with approved hours cannot be deleted. Archive them instead."
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Entries copied: %s"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_remind_approver_interval__months
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_remind_employee_interval__months
 msgid "Every month"
@@ -411,6 +432,18 @@ msgid "Everybody"
 msgstr ""
 
 #. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_week_start
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_week_start
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "First Day of the Week"
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__5
+msgid "Friday"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__date_from
 msgid "From"
 msgstr ""
@@ -423,7 +456,6 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/team/team.xml:0
-#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__hours
 msgid "Hours"
 msgstr ""
@@ -437,6 +469,12 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "Hours on"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 msgid "How long did you work?"
 msgstr ""
 
@@ -444,6 +482,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_account_analytic_line__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee_public__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_hr_version__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_ir_http__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__id
@@ -453,7 +492,8 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_week__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_res_company__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__id
-#: model:ir.model.fields,field_description:pan_timesheets.field_resource_resource__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_resource_calendar__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_resource_calendar_leaves__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_timesheets_analysis_report__id
 msgid "ID"
 msgstr ""
@@ -498,6 +538,11 @@ msgid "Minutes a timer writes at least."
 msgstr ""
 
 #. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__1
+msgid "Monday"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.actions.client,name:pan_timesheets.action_week
 #: model:ir.ui.menu,name:pan_timesheets.menu_week
 msgid "My Week"
@@ -527,6 +572,12 @@ msgid "Next:"
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "No Approver ("
+msgstr ""
+
+#. module: pan_timesheets
 #: model_terms:ir.actions.act_window,help:pan_timesheets.action_approval
 msgid "No approvals yet"
 msgstr ""
@@ -545,8 +596,9 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/team/team.js:0
-msgid "Not approved, the hours were changed: %s"
+#: code:addons/pan_timesheets/static/src/week/cell.js:0
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not Saved"
 msgstr ""
 
 #. module: pan_timesheets
@@ -557,6 +609,14 @@ msgstr ""
 #. module: pan_timesheets
 #: model:ir.model.constraint,message:pan_timesheets.constraint_pan_timesheet_lock_employee_uniq
 msgid "One per employee."
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.model.fields,help:pan_timesheets.field_hr_employee__pan_timesheet_approver_id
+msgid ""
+"Only users with the right User: all timesheets can be chosen. Without an "
+"approver the manager approves, when that user has this right. Otherwise the "
+"Timesheets Administrators do."
 msgstr ""
 
 #. module: pan_timesheets
@@ -628,8 +688,13 @@ msgid "Reopened On"
 msgstr ""
 
 #. module: pan_timesheets
-#: model:ir.model,name:pan_timesheets.model_resource_resource
-msgid "Resources"
+#: model:ir.model,name:pan_timesheets.model_resource_calendar_leaves
+msgid "Resource Time Off Detail"
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_resource_calendar
+msgid "Resource Working Time"
 msgstr ""
 
 #. module: pan_timesheets
@@ -641,6 +706,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_timer_rounding
 #: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_timer_rounding
 msgid "Rounding"
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__6
+msgid "Saturday"
 msgstr ""
 
 #. module: pan_timesheets
@@ -709,6 +779,12 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Stay"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 msgid "Stop"
 msgstr ""
@@ -718,6 +794,11 @@ msgstr ""
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 msgid "Stop Timer"
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__7
+msgid "Sunday"
 msgstr ""
 
 #. module: pan_timesheets
@@ -736,7 +817,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/timer/timer_systray.js:0
+#: code:addons/pan_timesheets/static/src/timer/timer_form.js:0
 msgid "The time is not saved: %s"
 msgstr ""
 
@@ -767,6 +848,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_timesheets/models/timer.py:0
 #: code:addons/pan_timesheets/models/week.py:0
+#: code:addons/pan_timesheets/models/week_copy.py:0
 msgid "There is no employee for your user."
 msgstr ""
 
@@ -807,6 +889,12 @@ msgid "These hours were changed meanwhile. Select them again."
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/analytic_line.py:0
+msgid "These hours were used and stay approved."
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.model.constraint,message:pan_timesheets.constraint_pan_timesheet_reminder_once
 msgid "This reminder was sent already."
 msgstr ""
@@ -815,6 +903,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_timesheets/models/week.py:0
 msgid "This task is not there any more."
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__4
+msgid "Thursday"
 msgstr ""
 
 #. module: pan_timesheets
@@ -942,6 +1035,11 @@ msgid "Touched"
 msgstr ""
 
 #. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__2
+msgid "Tuesday"
+msgstr ""
+
+#. module: pan_timesheets
 #. odoo-python
 #: code:addons/pan_timesheets/models/week.py:0
 msgid "Type 0 to 24 hours for one day."
@@ -949,8 +1047,27 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
 #: code:addons/pan_timesheets/models/week.py:0
 msgid "Type a number of hours."
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/cell.js:0
+msgid "Type days as 1 or 0.5"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/cell.js:0
+msgid "Type hours as 7:30 or 7.5"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Undo"
 msgstr ""
 
 #. module: pan_timesheets
@@ -960,9 +1077,26 @@ msgid "User"
 msgstr ""
 
 #. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__3
+msgid "Wednesday"
+msgstr ""
+
+#. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 msgid "Week"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "Which day?"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "You cannot change these hours."
 msgstr ""
 
 #. module: pan_timesheets
@@ -991,8 +1125,26 @@ msgid "You have no access to timesheets."
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "Your hours on"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
+msgid "Your hours on %s are approved. Ask your approver to reopen them."
+msgstr ""
+
+#. module: pan_timesheets
 #: model:mail.template,subject:pan_timesheets.mail_template_employee
 msgid "Your timesheet of {{ ctx.get(\"pan_first\") }} to {{ ctx.get(\"pan_last\") }}"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "are approved."
 msgstr ""
 
 #. module: pan_timesheets
