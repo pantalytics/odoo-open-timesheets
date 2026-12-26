@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="res_config_settings_view" model="ir.ui.view">
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="80" />
+        <field name="inherit_id" ref="sale_timesheet.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <!-- Odoo's own is an advertisement for Enterprise -->
+            <setting name="invoice_policy" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </setting>
+            <setting name="invoice_policy" position="after">
+                <setting id="pan_invoice_approved" string="Approved Hours Only" company_dependent="1" help="Hours that are not approved are not invoiced">
+                    <field name="pan_invoice_approved" />
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

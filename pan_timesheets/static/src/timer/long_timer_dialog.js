@@ -1,0 +1,31 @@
+// Copyright 2026 Pantalytics B.V.
+// License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import { Component, useState } from "@odoo/owl";
+import { useAutofocus } from "@web/core/utils/hooks";
+import { Dialog } from "@web/core/dialog/dialog";
+import { formatValue, parseValue } from "../format";
+
+/** A timer that ran very long was probably forgotten: how long was it? */
+export class LongTimerDialog extends Component {
+    static template = "pan_timesheets.LongTimerDialog";
+    static components = { Dialog };
+    static props = { seconds: Number, onConfirm: Function, close: Function };
+
+    setup() {
+        this.state = useState({ text: "", wrong: false });
+        useAutofocus();
+    }
+
+    get ran() {
+        return formatValue(this.props.seconds / 3600, "hours");
+    }
+
+    async confirm() {
+        const hours = parseValue(this.state.text, "hours");
+        this.state.wrong = !hours || hours > 24;
+        if (!this.state.wrong) {
+            await this.props.onConfirm(hours);
+            this.props.close();
+        }
+    }
+}

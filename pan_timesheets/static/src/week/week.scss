@@ -1,0 +1,175 @@
+// Copyright 2026 Pantalytics B.V.
+// License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+.pan_week,
+.pan_team {
+    background: $o-view-background-color;
+}
+
+.pan_team_table > :not(caption) > * > :first-child {
+    padding-left: map-get($spacers, 3);
+}
+
+.pan_team_table > :not(caption) > * > :last-child {
+    padding-right: map-get($spacers, 3);
+}
+
+.pan_week_table {
+    table-layout: fixed;
+    min-width: 60rem;
+
+    > :not(caption) > * > * {
+        vertical-align: middle;
+    }
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: $o-view-background-color;
+    }
+    .pan_week_title {
+        width: 30%;
+        padding-left: map-get($spacers, 3);
+    }
+    .pan_week_total {
+        width: 6.5rem;
+        padding-right: map-get($spacers, 3);
+    }
+    .pan_today {
+        background: rgba($o-action, 0.08);
+    }
+    .pan_off {
+        background: rgba($black, 0.03);
+    }
+    .pan_row_timer {
+        opacity: 0;
+
+        &:focus,
+        &.pan_row_timing {
+            opacity: 1;
+        }
+    }
+    tr:hover .pan_row_timer {
+        opacity: 1;
+    }
+}
+
+.pan_cell {
+    position: relative;
+    height: 3rem;
+
+    .pan_cell_input,
+    .pan_cell_button {
+        width: 100%;
+        height: 100%;
+        border: 1px solid transparent;
+        background: transparent;
+        color: inherit;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+
+        &:hover {
+            border-color: $border-color;
+        }
+        &:focus {
+            outline: 0;
+            border-color: $o-action;
+            background: $o-view-background-color;
+        }
+    }
+    .pan_cell_wrong {
+        border-color: $danger !important;
+        color: $danger;
+    }
+    .pan_cell_more {
+        position: absolute;
+        top: 0.1rem;
+        right: 0.3rem;
+        opacity: 0;
+        font-size: 0.75rem;
+
+        &:focus,
+        &.pan_cell_named {
+            opacity: 1;
+        }
+    }
+    &:hover .pan_cell_more,
+    .pan_cell_input:focus + .pan_cell_more {
+        opacity: 1;
+    }
+}
+
+.pan_entry_value {
+    flex: 0 0 6rem;
+}
+
+.pan_day_tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: inherit;
+
+    &.pan_today {
+        background: rgba($o-action, 0.08);
+    }
+    &.active {
+        border-bottom-color: $o-action;
+    }
+}
+
+.pan_card {
+    min-height: 4rem;
+    padding: 0.25rem 1rem;
+
+    .pan_cell {
+        flex: 0 0 6rem;
+        height: 3rem;
+        margin-left: 2rem;
+    }
+    .pan_cell_input {
+        border-color: $border-color;
+        border-radius: $border-radius;
+        font-size: 1.1rem;
+    }
+    // Beside the field and not on it: there is no hovering with a finger.
+    .pan_cell_more {
+        top: 0;
+        left: -2rem;
+        right: auto;
+        width: 2rem;
+        height: 3rem;
+        opacity: 1;
+        font-size: 1rem;
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .pan_week .pan_week_body {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    .pan_cards {
+        flex: 1 1 auto;
+        overflow-y: auto;
+    }
+    .pan_day_foot {
+        padding: 0.5rem 1rem;
+        background: $o-view-background-color;
+    }
+}
+
+.pan_timer_menu {
+    width: 20rem;
+    max-width: 100%;
+
+    @include media-breakpoint-down(md) {
+        width: 100%;
+    }
+
+    .pan_timer_field input {
+        width: 100%;
+    }
+}

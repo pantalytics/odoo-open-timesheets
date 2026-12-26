@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<templates xml:space="preserve">
+    <t t-name="pan_timesheets.Team">
+        <Layout display="{ controlPanel: {} }" className="'pan_team'">
+            <t t-set-slot="control-panel-always-buttons">
+                <button class="pan_approve_all btn btn-primary" t-att-disabled="state.isBusy or !chosen.length" t-on-click="() => this.approve(this.chosen)">
+                    Approve<t t-if="chosen.length"> (<t t-esc="chosen.length" />)</t>
+                </button>
+            </t>
+            <t t-set-slot="layout-actions">
+                <t t-call="pan_timesheets.PeriodNavigation">
+                    <t t-set="period_of" t-value="navigation" />
+                </t>
+            </t>
+            <div class="d-flex flex-wrap gap-2 px-3 py-2 align-items-center">
+                <div class="btn-group">
+                    <button class="btn btn-secondary" t-att-class="{ active: state.filter === 'all' }" t-on-click="() => (this.state.filter = 'all')">Everybody</button>
+                    <button class="pan_filter_waiting btn btn-secondary" t-att-class="{ active: state.filter === 'waiting' }" t-on-click="() => (this.state.filter = 'waiting')">
+                        To Approve (<t t-esc="waiting.length" />)
+                    </button>
+                </div>
+                <input class="pan_team_search form-control w-auto" type="search" placeholder="Search..." aria-label="Search" t-model="state.search" />
+            </div>
+            <div t-if="!people.length" class="text-center text-muted py-5">Nobody here</div>
+            <div t-elif="env.isSmall" class="pan_team_cards border-top">
+                <div t-foreach="people" t-as="person" t-key="person.id" class="pan_person border-bottom px-3 py-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <CheckBox t-if="person.waiting" value="!!state.selected[person.id]" onChange="(value) => this.select(person, value)">
+                            <span class="visually-hidden" t-esc="person.name" />
+                        </CheckBox>
+                        <button class="pan_open btn btn-link p-0 fw-bold text-truncate" t-on-click="() => this.open(person)" t-esc="person.name" />
+                        <div class="ms-auto"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="person.state" /></t></div>
+                        <button t-if="person.waiting" class="pan_approve btn btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
+                    </div>
+                    <div class="d-flex gap-3">
+                        <span><b t-esc="format(person.value, person)" /><span t-if="person.expected !== null" class="text-muted"> / <t t-esc="format(person.expected, person)" /></span></span>
+                        <span t-if="person.waiting" class="text-muted">To Approve <t t-esc="format(person.open, person)" /></span>
+                    </div>
+                </div>
+            </div>
+            <table t-else="" class="pan_team_table table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 3rem">
+                            <CheckBox value="isAllSelected" onChange.bind="selectAll"><span class="visually-hidden">Select All</span></CheckBox>
+                        </th>
+                        <th>Employee</th>
+                        <th class="text-end">Hours</th>
+                        <th class="text-end">Contract</th>
+                        <th class="text-end">Difference</th>
+                        <th class="text-end">To Approve</th>
+                        <th class="text-center">Status</th>
+                        <th style="width: 8rem" />
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="people" t-as="person" t-key="person.id" class="pan_person">
+                        <td>
+                            <CheckBox t-if="person.waiting" value="!!state.selected[person.id]" onChange="(value) => this.select(person, value)">
+                                <span class="visually-hidden" t-esc="person.name" />
+                            </CheckBox>
+                        </td>
+                        <td><button class="pan_open btn btn-link p-0" t-on-click="() => this.open(person)" t-esc="person.name" /></td>
+                        <td class="text-end" t-esc="format(person.value, person)" />
+                        <t t-if="person.expected !== null">
+                            <td class="text-end text-muted" t-esc="format(person.expected, person)" />
+                            <t t-set="difference" t-value="format(person.value - person.expected, person)" />
+                            <td class="text-end" t-att-class="{ 'text-danger': difference.startsWith('-') }" t-esc="difference" />
+                        </t>
+                        <t t-else=""><td /><td /></t>
+                        <td class="text-end"><t t-if="person.waiting" t-esc="format(person.open, person)" /></td>
+                        <td class="text-center"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="person.state" /></t></td>
+                        <td class="text-end">
+                            <button t-if="person.waiting" class="pan_approve btn btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </Layout>
+    </t>
+</templates>

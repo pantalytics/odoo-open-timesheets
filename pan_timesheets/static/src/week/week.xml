@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<templates xml:space="preserve">
+    <t t-name="pan_timesheets.PeriodNavigation">
+        <div class="d-flex align-items-center gap-2">
+            <div class="btn-group">
+                <button class="btn btn-secondary" title="Previous Week" aria-label="Previous Week" t-on-click="() => this.goTo(period_of.previous)">
+                    <i class="oi oi-arrow-left" />
+                </button>
+                <button class="btn btn-secondary" t-on-click="() => this.goTo(period_of.today)">Today</button>
+                <button class="btn btn-secondary" title="Next Week" aria-label="Next Week" t-on-click="() => this.goTo(period_of.next)">
+                    <i class="oi oi-arrow-right" />
+                </button>
+            </div>
+            <span class="pan_period fw-bold" t-esc="period" />
+        </div>
+    </t>
+
+    <t t-name="pan_timesheets.State">
+        <span t-if="state_of === 'approved'" class="badge rounded-pill text-bg-success" t-att-title="approved_by">Approved</span>
+        <span t-elif="state_of === 'partly'" class="badge rounded-pill text-bg-warning" t-att-title="approved_by">Partly Approved</span>
+    </t>
+
+    <t t-name="pan_timesheets.Cell">
+        <div class="pan_cell" t-att-class="{ pan_cell_list: !isInput }">
+            <t t-if="isInput">
+                <input
+                    t-ref="input"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    enterkeyhint="done"
+                    class="pan_cell_input"
+                    t-att-class="{ pan_cell_wrong: state.wrong or props.failed }"
+                    t-att-aria-label="props.label"
+                    t-att-aria-invalid="state.wrong ? 'true' : undefined"
+                    t-att-data-row="props.position[0]"
+                    t-att-data-column="props.position[1]"
+                    t-att-value="text"
+                    t-on-focus="onFocus"
+                    t-on-input="onInput"
+                    t-on-blur="commit"
+                    t-on-keydown="onKeydown"
+                />
+                <button
+                    class="pan_cell_more btn btn-link p-0"
+                    t-att-class="{ pan_cell_named: names }"
+                    tabindex="-1"
+                    t-att-title="names || 'Description'"
+                    aria-label="Description"
+                    t-on-click="open"
+                >
+                    <i class="fa" t-att-class="names ? 'fa-comment' : 'fa-comment-o'" />
+                </button>
+            </t>
+            <button
+                t-elif="lines.length"
+                class="pan_cell_button"
+                t-att-title="names"
+                t-att-aria-label="props.label + ': ' + stored"
+                t-att-data-row="props.position[0]"
+                t-att-data-column="props.position[1]"
+                t-on-click="open"
+                t-on-keydown="(ev) => ev.key.startsWith('Arrow') and this.props.onMove(this.props.position, { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[ev.key])"
+            >
+                <i t-if="icon" class="fa me-1 text-muted small" t-att-class="icon" />
+                <span t-esc="stored || '0'" />
+                <sup t-if="lines.length > 1" class="text-muted ms-1" t-esc="lines.length" />
+            </button>
+        </div>
+    </t>
+
+    <t t-name="pan_timesheets.RowTitle">
+        <div class="d-flex align-items-center">
+            <div class="flex-grow-1 text-truncate">
+                <div class="text-truncate" t-att-class="{ 'fw-bold': row.task }" t-att-title="row.project.name" t-esc="row.project.name" />
+                <div t-if="row.task" class="text-truncate" t-att-title="row.task.name" t-esc="row.task.name" />
+            </div>
+            <button
+                t-if="week.is_own and week.first &lt;= week.today and week.today &lt;= week.last"
+                class="pan_row_timer btn btn-link px-2"
+                t-att-class="{ 'pan_row_timing text-success': isTiming(row) }"
+                t-on-click="() => this.toggleTimer(row)"
+            >
+                <i t-if="isTiming(row)" class="fa fa-stop" title="Stop Timer" aria-label="Stop Timer" role="img" />
+                <i t-else="" class="fa fa-play" title="Start Timer" aria-label="Start Timer" role="img" />
+            </button>
+        </div>
+    </t>
+
+    <t t-name="pan_timesheets.Week">
+        <Layout display="{ controlPanel: {} }" className="'pan_week'">
+            <t t-set-slot="control-panel-always-buttons">
+                <t t-if="week.employee">
+                    <button t-if="week.can_approve and week.waiting" class="pan_approve btn btn-primary" t-att-disabled="state.isBusy" t-on-click="approve">Approve</button>
+                    <button t-if="canReopen" class="pan_reopen btn btn-secondary" t-att-disabled="state.isBusy" t-on-click="reopen">Reopen</button>
+                    <t t-if="canEdit">
+                        <button class="pan_add btn" t-att-class="week.can_approve ? 'btn-secondary' : 'btn-primary'" t-on-click="addLine">Add a Line</button>
+                        <button class="pan_copy btn btn-secondary" t-att-disabled="state.isBusy" t-on-click="copyLastWeek">Copy Last Week</button>
+                    </t>
+                </t>
+            </t>
+            <t t-set-slot="layout-actions">
+                <t t-call="pan_timesheets.PeriodNavigation">
+                    <t t-set="period_of" t-value="week" />
+                </t>
+            </t>
+            <div t-if="week.employee" t-ref="root" class="pan_week_body">
+                <div t-if="!week.is_own or week.state !== 'open'" class="d-flex align-items-center gap-2 px-3 py-2">
+                    <span t-if="!week.is_own" class="pan_week_employee fw-bold" t-esc="week.employee.name" />
+                    <t t-call="pan_timesheets.State">
+                        <t t-set="state_of" t-value="week.state" />
+                        <t t-set="approved_by" t-value="approved" />
+                    </t>
+                    <span class="text-muted small" t-esc="approved" />
+                </div>
+                <t t-if="env.isSmall" t-call="pan_timesheets.WeekSmall" />
+                <t t-else="" t-call="pan_timesheets.WeekTable" />
+            </div>
+            <div t-else="" class="o_view_nocontent">
+                <div class="o_nocontent_help">
+                    <p class="o_view_nocontent_empty_folder">There is no employee for your user</p>
+                </div>
+            </div>
+        </Layout>
+    </t>
+
+    <t t-name="pan_timesheets.WeekTable">
+        <table class="pan_week_table table mb-0">
+            <thead>
+                <tr>
+                    <th class="pan_week_title">Project</th>
+                    <th
+                        t-foreach="days"
+                        t-as="day"
+                        t-key="day.date"
+                        class="pan_week_day text-center"
+                        t-att-class="{ pan_today: day.isToday, 'text-muted': !day.expected }"
+                    >
+                        <div class="small" t-esc="day.weekday" />
+                        <div t-esc="day.number" />
+                    </th>
+                    <th class="pan_week_total text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr t-foreach="rows" t-as="row" t-key="rowKey(row)" class="pan_week_row">
+                    <th class="pan_week_title fw-normal" t-call="pan_timesheets.RowTitle" />
+                    <td t-foreach="days" t-as="day" t-key="day.date" class="p-0" t-att-class="{ pan_today: day.isToday, pan_off: !day.expected }">
+                        <Cell t-key="failedKey(row, day.date)"
+                            cell="row.cells[day.date] || false"
+                            unit="week.unit"
+                            label="label(row, day)"
+                            locked="day.closed"
+                            failed="state.failed[failedKey(row, day.date)] || false"
+                            position="[row_index, day_index]"
+                            onSave="(value, seen, text) => this.saveCell(row, day.date, value, seen, text)"
+                            onOpen="() => this.openCell(row, day)"
+                            onMove.bind="move"
+                        />
+                    </td>
+                    <td class="pan_week_total text-end fw-bold" t-esc="format(rowTotal(row))" />
+                </tr>
+                <tr t-if="!rows.length">
+                    <td t-att-colspan="days.length + 2" class="text-center text-muted py-5">No hours yet</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <th class="pan_week_title">Total</th>
+                    <td t-foreach="days" t-as="day" t-key="day.date" class="pan_day_total text-center" t-att-class="{ pan_today: day.isToday, 'text-muted': !day.total }" t-esc="format(day.total)" />
+                    <td class="pan_week_total pan_grand_total text-end" t-esc="format(total)" />
+                </tr>
+                <t t-if="expected !== null">
+                    <tr class="text-muted">
+                        <th class="pan_week_title fw-normal">Contract</th>
+                        <td t-foreach="days" t-as="day" t-key="day.date" class="text-center" t-att-class="{ pan_today: day.isToday }" t-esc="format(day.expected)" />
+                        <td class="pan_week_total pan_contract text-end" t-esc="format(expected)" />
+                    </tr>
+                    <tr>
+                        <th class="pan_week_title fw-normal">Difference</th>
+                        <td
+                            t-foreach="days"
+                            t-as="day"
+                            t-key="day.date"
+                            class="text-center"
+                            t-att-class="{ pan_today: day.isToday, 'text-danger': day.date &lt;= week.today and format(day.total - day.expected).startsWith('-') }"
+                            t-esc="format(day.total - day.expected)"
+                        />
+                        <td class="pan_week_total pan_difference text-end" t-esc="format(total - expected)" />
+                    </tr>
+                </t>
+            </tfoot>
+        </table>
+    </t>
+
+    <t t-name="pan_timesheets.WeekSmall">
+        <div class="pan_day_tabs d-flex border-bottom" role="tablist">
+            <button
+                t-foreach="days"
+                t-as="tab"
+                t-key="tab.date"
+                class="pan_day_tab"
+                role="tab"
+                t-att-aria-selected="tab.date === state.day ? 'true' : 'false'"
+                t-att-aria-label="tab.title"
+                t-att-class="{ active: tab.date === state.day, pan_today: tab.isToday, 'text-muted': !tab.expected }"
+                t-on-click="() => (this.state.day = tab.date)"
+            >
+                <span class="d-block small" t-esc="tab.weekday" />
+                <span class="d-block fw-bold" t-esc="tab.number" />
+                <span class="d-block small" t-esc="tab.total ? format(tab.total) : '-'" />
+            </button>
+        </div>
+        <t t-set="day" t-value="activeDay" />
+        <div class="pan_cards">
+            <div t-foreach="rows" t-as="row" t-key="rowKey(row) + state.day" class="pan_card d-flex align-items-center border-bottom">
+                <div class="flex-grow-1 overflow-hidden" t-call="pan_timesheets.RowTitle" />
+                <Cell t-key="failedKey(row, day.date)"
+                    cell="row.cells[day.date] || false"
+                    unit="week.unit"
+                    label="label(row, day)"
+                    locked="day.closed"
+                    failed="state.failed[failedKey(row, day.date)] || false"
+                    position="[row_index, 0]"
+                    onSave="(value, seen, text) => this.saveCell(row, day.date, value, seen, text)"
+                    onOpen="() => this.openCell(row, day)"
+                    onMove.bind="move"
+                />
+            </div>
+            <div t-if="!rows.length" class="text-center text-muted py-5">No hours yet</div>
+        </div>
+        <div class="pan_day_foot border-top">
+            <div class="d-flex justify-content-between">
+                <span t-esc="day.title" />
+                <span class="text-nowrap">
+                    <b class="pan_day_total" t-esc="format(day.total)" />
+                    <span t-if="expected !== null" class="text-muted"> / <t t-esc="format(day.expected)" /></span>
+                </span>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>Week</span>
+                <span class="text-nowrap">
+                    <b class="pan_grand_total" t-esc="format(total)" />
+                    <span t-if="expected !== null" class="text-muted"> / <span class="pan_contract" t-esc="format(expected)" /></span>
+                </span>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="pan_timesheets.LineDialog">
+        <Dialog title.translate="Add a Line" size="'md'">
+            <label class="form-label">Project</label>
+            <div class="pan_line_project mb-3">
+                <RecordSelector resModel="'project.project'" resId="state.projectId" domain="projectDomain" fieldString.translate="Project" update.bind="setProject" />
+            </div>
+            <label class="form-label">Task</label>
+            <div class="pan_line_task">
+                <RecordSelector t-key="state.projectId" resModel="'project.task'" resId="state.taskId" domain="taskDomain" fieldString.translate="Task" update.bind="setTask" />
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-att-disabled="!state.projectId" t-on-click="confirm">Add</button>
+                <button class="btn btn-secondary" t-on-click="props.close">Discard</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="pan_timesheets.CellDialog">
+        <Dialog title="props.title" size="'md'">
+            <div t-foreach="state.lines" t-as="line" t-key="line.key" class="pan_entry d-flex gap-2 mb-2">
+                <input
+                    class="pan_entry_value form-control text-end"
+                    t-att-class="{ 'is-invalid': line.wrong }"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    aria-label="Time Spent"
+                    t-att-placeholder="props.unit === 'days' ? '1' : '0:00'"
+                    t-att-disabled="props.readonly or line.locked"
+                    t-model="line.text"
+                />
+                <input class="pan_entry_name form-control" placeholder="Description" aria-label="Description" t-att-disabled="props.readonly or line.locked" t-model="line.name" />
+                <button t-if="!props.readonly and !line.locked" class="btn btn-link px-2" title="Delete" aria-label="Delete" t-on-click="() => this.remove(line)">
+                    <i class="fa fa-trash-o" />
+                </button>
+            </div>
+            <button t-if="canAdd" class="pan_entry_add btn btn-link px-0" t-on-click="() => this.add()">Add an Entry</button>
+            <div class="pan_entry_total fw-bold mt-2">Total <t t-esc="total" /></div>
+            <t t-set-slot="footer">
+                <t t-if="props.readonly">
+                    <button class="btn btn-primary" t-on-click="props.close">Close</button>
+                </t>
+                <t t-else="">
+                    <button class="btn btn-primary" t-on-click="confirm">Save</button>
+                    <button class="btn btn-secondary" t-on-click="props.close">Discard</button>
+                </t>
+            </t>
+        </Dialog>
+    </t>
+</templates>

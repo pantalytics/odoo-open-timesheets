@@ -90,7 +90,7 @@ class AccountAnalyticLine(models.Model):
     def create(self, vals_list):
         if is_own(self.env):
             return super().create(vals_list)
-        for vals in vals_list:
+        for vals in [*vals_list, self.default_get(list(OURS))]:
             if any(vals.get(name) not in (None, False, "open") for name in OURS):
                 self._pan_raise_ours()
         lines = super().create(vals_list)

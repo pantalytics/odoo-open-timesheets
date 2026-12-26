@@ -1,0 +1,123 @@
+// Copyright 2026 Pantalytics B.V.
+// License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import { Component, onMounted, onWillStart, useState } from "@odoo/owl";
+import { CheckBox } from "@web/core/checkbox/checkbox";
+import { serializeDate, deserializeDate } from "@web/core/l10n/dates";
+import { _t } from "@web/core/l10n/translation";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+import { useSetupAction } from "@web/search/action_hook";
+import { Layout } from "@web/search/layout";
+import { standardActionServiceProps } from "@web/webclient/actions/action_service";
+import { formatPeriod, formatValue } from "../format";
+import { keepDay, takeStartDay } from "../start_day";
+
+const MODEL = "pan.timesheet.week";
+
+/** The week of everybody this user approves. */
+export class TimesheetTeam extends Component {
+    static template = "pan_timesheets.Team";
+    static components = { CheckBox, Layout };
+    static props = { ...standardActionServiceProps };
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.notification = useService("notification");
+        // Back from the week of somebody, the list is as it was left.
+        const { day, filter = "all" } = this.props.state || {};
+        this.state = useState({ team: null, selected: {}, filter, search: "", isBusy: false });
+        useSetupAction({
+            getLocalState: () => ({ day: this.state.team.first, filter: this.state.filter }),
+        });
+        onWillStart(() => this.load(day || takeStartDay()));
+        onMounted(() => keepDay(this.state.team.first));
+    }
+
+    get period() {
+        return formatPeriod(this.state.team.first, this.state.team.last);
+    }
+
+    get navigation() {
+        const move = (day, days) => serializeDate(deserializeDate(day).plus({ days }));
+        const { first, last, today } = this.state.team;
+        return { previous: move(first, -1), next: move(last, 1), today };
+    }
+
+    get waiting() {
+        return this.state.team.people.filter((person) => person.waiting);
+    }
+
+    get people() {
+        const text = this.state.search.trim().toLowerCase();
+        const people = this.state.filter === "waiting" ? this.waiting : this.state.team.people;
+        return people.filter((person) => person.name.toLowerCase().includes(text));
+    }
+
+    /** Who Approve is for: the selected, and only those on the screen. */
+    get chosen() {
+        return this.people.filter((person) => person.waiting && this.state.selected[person.id]);
+    }
+
+    get isAllSelected() {
+        const waiting = this.people.filter((person) => person.waiting);
+        return Boolean(waiting.length) && waiting.length === this.chosen.length;
+    }
+
+    format(value, person) {
+        return formatValue(value, person.unit);
+    }
+
+    select(person, isSelected) {
+        this.state.selected[person.id] = isSelected;
+    }
+
+    selectAll(isSelected) {
+        this.state.selected = Object.fromEntries(
+            this.people.map((person) => [person.id, isSelected && person.waiting])
+        );
+    }
+
+    async load(day) {
+        const team = await this.orm.call(MODEL, "get_team", [day || false]);
+        if (!this.state.team || this.state.team.first !== team.first) {
+            this.state.selected = {};
+        }
+        this.state.team = team;
+        keepDay(team.first);
+    }
+
+    goTo(day) {
+        return this.load(day);
+    }
+
+    open(person) {
+        return this.action.doAction("pan_timesheets.action_week", {
+            additionalContext: { active_id: person.id, pan_day: this.state.team.first },
+        });
+    }
+
+    async approve(people) {
+        if (this.state.isBusy) {
+            return;
+        }
+        this.state.isBusy = true;
+        const { first } = this.state.team;
+        try {
+            const seen = people.map(({ id, seen }) => ({ id, seen }));
+            const { changed } = await this.orm.call(MODEL, "approve_week", [first, seen]);
+            this.state.selected = {};
+            if (changed.length) {
+                this.notification.add(
+                    _t("Not approved, the hours were changed: %s", changed.join(", ")),
+                    { type: "warning", sticky: true }
+                );
+            }
+        } finally {
+            this.state.isBusy = false;
+            await this.load(first);
+        }
+    }
+}
+
+registry.category("actions").add("pan_timesheets.team", TimesheetTeam);
