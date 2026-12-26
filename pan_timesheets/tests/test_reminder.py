@@ -310,12 +310,54 @@ class TestReminder(TimesheetCase):
         last = self.env[MODEL].search([])[0]
         self.assertEqual((last.date_from.day, last.date_to.day), (1, 3))
 
-    def test_down_for_a_month(self):
-        """R09: only the last week."""
+    def get_last(self):
+        last = self.env[MODEL].search([])[0]
+        return str(last.date_from), str(last.date_to)
+
+    def test_down(self):
+        """R09: one mail about the days nobody was mailed about, a month at most."""
         self.company.pan_remind_employee = True
-        mails = self.run_at("2030-02-14 12:00:00")
-        self.assertIn("day=2030-02-04", mails["ann@example.com"].body_html)
-        self.assertFalse(self.run_at("2030-02-14 13:00:00"))
+        for moment, period in (
+            ("2030-01-29 12:00:00", ("2030-01-07", "2030-01-27")),
+            ("2030-04-10 12:00:00", ("2030-03-08", "2030-04-07")),
+        ):
+            mails = self.run_at(moment)
+            self.assertIn(
+                "day=2030-01-21" if "01-29" in moment else "day=2030-04-01",
+                mails["ann@example.com"].body_html,
+            )
+            self.assertEqual(self.get_last(), period)
+            self.assertFalse(self.run_at(moment.replace("12:", "13:")))
+
+    def test_changed_long_ago(self):
+        """R19: with a longer wait since, no day falls out."""
+        self.company.write(
+            {"pan_remind_employee": True, "pan_remind_employee_delay": 28}
+        )
+        with freeze_time("2030-02-10 12:00:00"):
+            self.company.pan_remind_employee_delay = 1
+        self.assertTrue(self.run_at("2030-02-10 13:00:00"))
+        self.assertEqual(self.get_last(), ("2030-01-07", "2030-02-03"))
+
+    def test_off_and_on(self):
+        """R20: turned off, changed and turned on again: no day gets a second mail, and none from before that one."""
+        self.company.pan_remind_employee = True
+        self.run_at("2030-01-14 07:00:00")
+        with freeze_time("2030-01-15 09:00:00"):
+            self.company.pan_remind_employee = False
+            self.assertFalse(self.company.pan_remind_employee_next)
+            self.company.pan_remind_employee_interval = "months"
+            self.company.pan_remind_employee = True
+        self.assertTrue(self.run_at("2030-02-01 07:00:00"))
+        self.assertEqual(self.get_last(), ("2030-01-14", "2030-01-31"))
+        self.company.pan_remind_employee = False
+        with freeze_time("2030-03-13 09:00:00"):
+            self.company.write(
+                {"pan_remind_employee": True, "pan_remind_employee_interval": "weeks"}
+            )
+        self.assertFalse(self.run_at("2030-03-13 10:00:00"))
+        self.assertTrue(self.run_at("2030-03-18 07:00:00"))
+        self.assertEqual(self.get_last(), ("2030-03-11", "2030-03-17"))
 
     def test_companies(self):
         """R08, R10: another company has its own; one that fails does not stop the others."""

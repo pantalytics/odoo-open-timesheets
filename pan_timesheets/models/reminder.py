@@ -13,6 +13,7 @@ from ..tools import days_between
 from .res_company import KINDS
 
 _logger = logging.getLogger(__name__)
+MOST_DAYS = 31
 USER = "hr_timesheet.group_hr_timesheet_user"
 
 
@@ -77,17 +78,17 @@ class TimesheetReminder(models.Model):
 
     @api.model
     def _get_last_period(self, company, kind):
-        """The last period whose moment is there: of a run that was missed for weeks only that one is news."""
+        """The last period whose moment is there, and the days before it that nobody was mailed about."""
         now = fields.Datetime.now()
         today = pytz.utc.localize(now).astimezone(company._pan_zone()).date()
         period = company._pan_period(kind, today)
         while company._pan_reminder_moment(kind, period) > now:
             period = company._pan_period(kind, period[0] - timedelta(days=1))
-        # From the day after the last one: with other weeks or months since, periods overlap or leave days between them.
+        # With other weeks or months since, or after a run that was missed. No longer than a month: older is no news.
         first, last = period
         until = company[f"pan_remind_{kind}_until"]
-        if until and first - until <= timedelta(7):
-            first = until + timedelta(days=1)
+        if until:
+            first = max(until + timedelta(days=1), last - timedelta(days=MOST_DAYS - 1))
         return first, last
 
     @api.model

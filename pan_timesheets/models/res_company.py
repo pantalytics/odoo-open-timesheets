@@ -110,16 +110,17 @@ class ResCompany(models.Model):
 
     def _pan_plan_reminder(self, kind):
         """The period after the last one that was done. Turning it on is no reason for a mail: that starts with the
-        period that is running now."""
+        period that is running now, and with what was not mailed before it was turned off."""
         self.ensure_one()
         name, until = f"pan_remind_{kind}_next", f"pan_remind_{kind}_until"
         if not self[f"pan_remind_{kind}"]:
-            self[name] = self[until] = False
+            self[name] = False
             return
-        if not self[until]:
+        if not self[name]:
             now = pytz.utc.localize(fields.Datetime.now()).astimezone(self._pan_zone())
             running = self._pan_period(kind, now.date())
-            self[until] = running[0] - timedelta(days=1)
+            start = running[0] - timedelta(days=1)
+            self[until] = max(start, self[until] or start)
         following = self[until] + timedelta(days=1)
         self[name] = self._pan_reminder_moment(kind, self._pan_period(kind, following))
 
