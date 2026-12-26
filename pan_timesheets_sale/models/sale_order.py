@@ -1,5 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from collections import defaultdict
+
 from odoo import fields, models
 from odoo.fields import Domain
 
@@ -18,7 +20,7 @@ class SaleOrder(models.Model):
         """The hours that are not delivered yet because nobody approved them."""
         orders = self.filtered("company_id.pan_invoice_approved")
         return (
-            Domain("order_id", "in", orders.ids)
+            Domain("so_line.order_id", "in", orders.ids)
             & Domain("project_id", "!=", False)
             & Domain("so_line.product_id.invoice_policy", "=", "delivery")
             & Domain("pan_approval_state", "=", "open")
@@ -26,15 +28,14 @@ class SaleOrder(models.Model):
         )
 
     def _compute_pan_to_approve(self):
-        hours = dict(
-            self.env["account.analytic.line"]._read_group(
-                self._pan_to_approve_domain(), ["order_id"], ["unit_amount:sum"]
-            )
-        )
+        hours = defaultdict(float)
+        # By the item: the order on an entry is a copy that anybody can write over RPC.
+        for item, total in self.env["account.analytic.line"]._read_group(
+            self._pan_to_approve_domain(), ["so_line"], ["unit_amount:sum"]
+        ):
+            hours[item.order_id] += total
         for order in self:
-            order.pan_to_approve = (
-                hours.get(order, 0) * order.company_id._pan_unit()["factor"]
-            )
+            order.pan_to_approve = hours[order] * order.company_id._pan_unit()["factor"]
 
     def action_pan_to_approve(self):
         action = self.action_view_timesheet()

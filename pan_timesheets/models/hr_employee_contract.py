@@ -14,11 +14,12 @@ from ..tools import days_between
 class HrEmployee(models.Model):
     _inherit = "hr.employee"
 
-    def _pan_expected_hours(self, first, last):
+    def _pan_expected_hours(self, first, last, fill=True):
         """The hours of the contract, by day: ``{employee id: {day: hours}}``.
 
         By the working hours that are valid on that day and the clock of the employee, without time off and closing
-        days. ``None`` for who has no working hours set: there is nothing to compare with.
+        days. ``None`` for who has no working hours set: there is nothing to compare with. Without ``fill`` flexible
+        hours are not spread over the week: a day has none only when it is off.
         """
         employees = self.sudo()
         every = employees.with_context(active_test=False).version_ids
@@ -53,7 +54,7 @@ class HrEmployee(models.Model):
             )
             for employee, start, stop in periods:
                 hours = work[employee.resource_id.id]
-                if calendar.flexible_hours:
+                if calendar.flexible_hours and fill:
                     hours = calendar._pan_fill_weeks(hours, first, start, stop)
                 for day in days_between(start, stop):
                     result[employee.id][day] = hours.get(day, 0)
@@ -126,8 +127,12 @@ class ResourceCalendar(models.Model):
         leaves = self.env["resource.calendar.leaves"].search(
             [
                 ("time_type", "=", "leave"),
+                # Working hours are for closing days only: somebody's time off lasts when these change.
+                "|",
+                ("resource_id", "in", resources.ids),
+                "&",
+                ("resource_id", "=", False),
                 ("calendar_id", "in", [False, self.id]),
-                ("resource_id", "in", [False, *resources.ids]),
                 ("date_from", "<", stop.astimezone(pytz.utc).replace(tzinfo=None)),
                 ("date_to", ">", start.astimezone(pytz.utc).replace(tzinfo=None)),
             ]

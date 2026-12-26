@@ -170,6 +170,33 @@ class TestWeek(TimesheetCase):
         self.assertTrue(Week.undo_copy(*args, undo["ids"], undo["seen"])["changed"])
         self.assertEqual(self.hours(self.ann, "2030-01-15"), [6])
 
+    def test_copy_flexible(self):
+        """W26: with flexible hours only a whole day off is skipped, not the days after the week is full."""
+        self.ann.resource_calendar_id = self.env["resource.calendar"].create(
+            {
+                "name": "Flexible",
+                "company_id": self.company.id,
+                "tz": "Europe/Amsterdam",
+                "schedule_type": "flexible",
+                "hours_per_day": 8,
+                "hours_per_week": 32,
+            }
+        )
+        for day in (TUE, WED, THU, FRI):
+            self.write_hours(self.ann, day, 8)
+        self.env["resource.calendar.leaves"].create(
+            {
+                "name": "Off",
+                "resource_id": self.ann.resource_id.id,
+                "company_id": self.company.id,
+                "date_from": "2030-01-15 23:00:00",
+                "date_to": "2030-01-16 22:59:59",
+            }
+        )
+        self.week(self.ann).copy_last_week(self.ann.id, "2030-01-14")
+        copied = self.Line.search([("date", ">", SUN)], order="date").mapped("date")
+        self.assertEqual([day.day for day in copied], [15, 17, 18])
+
     def test_correction(self):
         """W19: a correction below zero, made in a list, does not block its cell, and a new one is still refused."""
         self.write_hours(self.ann, MON, 8)

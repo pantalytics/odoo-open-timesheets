@@ -97,3 +97,9 @@ msgstr "Verkooporderregel"
 #: code:addons/pan_timesheets_sale/models/analytic_line.py:0
 msgid "These hours are on invoice %s. Cancel it first."
 msgstr "Deze uren staan op factuur %s. Annuleer die eerst."
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/analytic_line.py:0
+msgid "Hours are linked to an invoice by creating the invoice."
+msgstr "Uren worden aan een factuur gekoppeld door de factuur te maken."

@@ -46,7 +46,9 @@ def uninstall_hook(env):
     for timer in env["pan.timesheet.timer"].sudo().search([]):
         try:
             with env.cr.savepoint():
-                timer.with_user(timer.user_id).sudo(False)._book(uninstall=True)
+                user = timer.user_id
+                mine = timer.with_user(user).with_context(lang=user.lang, tz=user.tz)
+                mine.sudo(False)._book(uninstall=True)
         except Exception:  # noqa: BLE001 - one that cannot be written does not stop the others
             _logger.warning(
                 "The timer of user %s from %s could not be written",

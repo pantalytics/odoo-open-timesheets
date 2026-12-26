@@ -1,5 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import logging
 import math
 from datetime import timedelta
 
@@ -7,11 +8,13 @@ import pytz
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
-from odoo.tools import format_date
+from odoo.tools import format_date, format_datetime
 
 from ..tools import days_between
 from .guard import own
 from .reminder import USER
+
+_logger = logging.getLogger(__name__)
 
 # A timer that ran longer was probably forgotten.
 ASK_AFTER = 10
@@ -240,7 +243,8 @@ class TimesheetTimer(models.Model):
 
     def _book(self, hours=None, day=None, uninstall=False):
         """Turn the timer into hours, with the rights of its user. At the uninstallation nobody can choose another day
-        or project any more: the hours are written as they are."""
+        or project any more: the hours are written as they are. Of a forgotten one nobody knows them: it leaves 0 hours
+        and when it started."""
         self.ensure_one()
         timer = self.sudo()
         project, task = timer._get_place()
@@ -248,7 +252,20 @@ class TimesheetTimer(models.Model):
             raise UserError(
                 self.env._("Choose a project first. The timer keeps running.")
             )
-        if hours is None:
+        name = timer.name
+        if uninstall and timer._get_seconds() > ASK_AFTER * 3600:
+            hours = 0
+            started = self.env._(
+                "Timer from %s, never stopped",
+                format_datetime(self.env, timer.started_on),
+            )
+            name = " - ".join(filter(None, [name, started]))
+            _logger.warning(
+                "The forgotten timer of user %s from %s is written with 0 hours",
+                timer.user_id.id,
+                timer.started_on,
+            )
+        elif hours is None:
             hours = timer._get_hours()
         elif isinstance(hours, bool) or not isinstance(hours, int | float):
             raise UserError(self.env._("Type a number of hours."))
@@ -267,7 +284,7 @@ class TimesheetTimer(models.Model):
         day = day or timer._get_day()
         employee = timer._get_worker(project, task)
         entry = Line.browse()
-        if not timer.name:
+        if not name:
             entry = Line.search(
                 [
                     ("employee_id", "=", employee.id),
@@ -288,7 +305,7 @@ class TimesheetTimer(models.Model):
                     "project_id": project.id,
                     "task_id": task.id,
                     "date": day,
-                    "name": timer.name or "/",
+                    "name": name or "/",
                     "unit_amount": hours,
                 }
             )

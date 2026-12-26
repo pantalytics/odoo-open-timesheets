@@ -69,6 +69,7 @@ class TimesheetReminder(models.Model):
         for user, values in people.items():
             if self._remember(company, kind, user, first, last):
                 self._send(company, kind, user, first, last, values)
+        company[f"pan_remind_{kind}_until"] = last
         following = company._pan_period(kind, last + timedelta(days=1))
         company[f"pan_remind_{kind}_next"] = company._pan_reminder_moment(
             kind, following
@@ -82,7 +83,12 @@ class TimesheetReminder(models.Model):
         period = company._pan_period(kind, today)
         while company._pan_reminder_moment(kind, period) > now:
             period = company._pan_period(kind, period[0] - timedelta(days=1))
-        return period
+        # Weeks that start on another day since leave some days between two periods: those come along.
+        first, last = period
+        until = company[f"pan_remind_{kind}_until"]
+        if until and timedelta(1) < first - until <= timedelta(7):
+            first = until + timedelta(days=1)
+        return first, last
 
     @api.model
     def _remember(self, company, kind, user, first, last):
@@ -102,6 +108,7 @@ class TimesheetReminder(models.Model):
                 "uid": self.env.uid,
                 "now": fields.Datetime.now(),
             },
+            log_exceptions=False,  # the other of two jobs has it: this one starts again
         )
         return bool(self.env.cr.rowcount)
 
@@ -180,7 +187,7 @@ class TimesheetReminder(models.Model):
             "pan_first": format_date(company.env, first, lang_code=lang),
             "pan_last": format_date(company.env, last, lang_code=lang),
             # Which company, as somebody of more than one lands in another by default.
-            "pan_url": f"{company.get_base_url()}/odoo/{page}?day={first}&company={company.id}",
+            "pan_url": f"{company.get_base_url()}/odoo/{page}?day={company._pan_period(kind, last)[0]}&company={company.id}",
         }
         if kind == "employee":
             record = values["employee"]
@@ -203,6 +210,8 @@ class TimesheetReminder(models.Model):
             record.id,
             email_values={
                 "email_to": email,
+                # Nobody else, whatever the template says: with its default recipients the partner gets a second one.
+                "recipient_ids": [],
                 "email_from": company.email_formatted or self.env.user.email_formatted,
                 "model": False,
                 "res_id": False,

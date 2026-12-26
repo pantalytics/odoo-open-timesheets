@@ -28,7 +28,7 @@ class TimesheetWeek(models.AbstractModel):
         closed = self.env["pan.timesheet.approval"]._get_closed_days(
             employee, first, last
         )[employee.id]
-        contract = employee._pan_expected_hours(first, last)[employee.id]
+        contract = employee._pan_expected_hours(first, last, fill=False)[employee.id]
         # A correction below zero belongs to the hours it corrects, not to the week after.
         previous = self._search_lines(employee, first - week, last - week).filtered(
             lambda line: line.pan_approval_state != "time_off" and line.unit_amount > 0

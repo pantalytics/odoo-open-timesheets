@@ -29,4 +29,6 @@ class TimesheetLock(models.Model):
                 ON CONFLICT (employee_id) DO UPDATE SET touched = row.touched + 1
                 """,
                 [employee_id],
+                # The second of two is no error: it is started again.
+                log_exceptions=False,
             )

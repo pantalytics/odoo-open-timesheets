@@ -135,6 +135,34 @@ class TestReminder(TimesheetCase):
         mails = self.run_at("2030-01-13 07:00:00")
         self.assertIn("day=2030-01-06", mails["ann@example.com"].body_html)
 
+    def test_default_recipients(self):
+        """R15: one mail for each, also when the template says Default Recipients."""
+        for kind in ("employee", "approver"):
+            self.env.ref(f"pan_timesheets.mail_template_{kind}").use_default_to = True
+        self.company.write({"pan_remind_employee": True, "pan_remind_approver": True})
+        self.fill(self.ann, 1)
+        for moment, address in (("14", "bob"), ("16", "boss")):
+            mails = self.run_at(f"2030-01-{moment} 07:00:00")
+            mail = mails[f"{address}@example.com"]
+            self.assertEqual(len(self.send([mail])), 1)
+
+    def test_other_week_start(self):
+        """R16: a day between two weeks when they start on another day comes along with the week after it."""
+        self.company.write({"pan_week_start": "6", "pan_remind_employee": True})
+        self.env.flush_all()
+        self.run_at("2030-01-12 07:00:00")  # Saturday 5 to Friday 11
+        with freeze_time("2030-01-14 09:00:00"):
+            self.company.pan_week_start = "7"  # 13 to 19: nobody asks about the 12th
+            self.write_hours(self.ann, MON.replace(day=14), 40)
+            self.ann.resource_calendar_id = self.calendar_of(
+                [(day, 8, 16) for day in range(6)]
+            )
+        mail = self.run_at("2030-01-20 07:00:00")["ann@example.com"]
+        self.assertIn("day=2030-01-13", mail.body_html)
+        period = self.env[MODEL].search([("user_id", "=", self.ann.user_id.id)])[0]
+        self.assertEqual(str(period.date_from), "2030-01-12")
+        self.assertEqual(self.company.pan_remind_employee_until.day, 19)
+
     def test_approved_or_off(self):
         """R03: an approved week is done; who was off all week has nothing to fill in."""
         self.fill(self.ann, 1)

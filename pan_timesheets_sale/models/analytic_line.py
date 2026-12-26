@@ -1,21 +1,66 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import api, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.fields import Domain
 
 SALES = {"so_line", "is_so_line_edited"}
+LINK = "timesheet_invoice_id"
+# With another value of these the hours are not those of the cancelled invoice any more.
+WORK = {"unit_amount", "date", "employee_id", "project_id", "task_id", "so_line"}
 
 
 class AccountAnalyticLine(models.Model):
     _inherit = "account.analytic.line"
+
+    # The link to the invoice: Odoo makes it with superuser rights, and only hides it on the screen
+
+    def _check_can_write(self, values):
+        if LINK in values and not self.env.su:
+            self._pan_raise_link()
+        return super()._check_can_write(values)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        # The records, as it can come from a default in the context: that is never Odoo's, superuser rights or not.
+        if not self.env.su or self.env.context.get(f"default_{LINK}"):
+            if lines.sudo()[LINK]:
+                self._pan_raise_link()
+        return lines
+
+    def write(self, vals):
+        changes = WORK & set(vals)
+        result = super().write(vals)
+        if changes:
+            self._pan_forget_invoice()
+        return result
+
+    def _pan_raise_link(self):
+        raise AccessError(
+            self.env._("Hours are linked to an invoice by creating the invoice.")
+        )
+
+    def _pan_forget_invoice(self):
+        """Take the link to an invoice that does not count off these: it would count again when that invoice is posted
+        after all, with hours that nobody approved. The order item stays what it was."""
+        lines = self.sudo().filtered(LINK)
+        lines -= lines.filtered_domain(self._pan_billed_domain())
+        lines = lines.filtered(lambda line: line.so_line._pan_is_approved_only())
+        with self.env.protecting([self._fields["so_line"]], lines):
+            lines.write({LINK: False})
+
+    def _pan_reopen(self):
+        lines = super()._pan_reopen()
+        lines._pan_forget_invoice()
+        return lines
 
     @api.model
     def _pan_unlocked_fields(self):
         """Which order item pays is for Sales, also after the approval. An invoice is linked with superuser rights."""
         names = super()._pan_unlocked_fields()
         if self.env.su:
-            names |= SALES | {"timesheet_invoice_id"}
+            names |= SALES | {LINK}
         elif self.env.user.has_group("sales_team.group_sale_salesman"):
             names |= SALES
         return names

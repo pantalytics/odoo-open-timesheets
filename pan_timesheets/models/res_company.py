@@ -55,12 +55,14 @@ class ResCompany(models.Model):
     )
     pan_remind_employee_delay = fields.Integer("Employee Reminder Days", default=1)
     pan_remind_employee_next = fields.Datetime("Next Employee Reminder", readonly=True)
+    pan_remind_employee_until = fields.Date("Employees Reminded Until", readonly=True)
     pan_remind_approver = fields.Boolean("Remind Approvers")
     pan_remind_approver_interval = fields.Selection(
         INTERVALS, "Approver Reminder Interval", default="weeks", required=True
     )
     pan_remind_approver_delay = fields.Integer("Approver Reminder Days", default=3)
     pan_remind_approver_next = fields.Datetime("Next Approver Reminder", readonly=True)
+    pan_remind_approver_until = fields.Date("Approvers Reminded Until", readonly=True)
 
     _pan_timer_check = models.Constraint(
         "CHECK(pan_timer_minimum BETWEEN 0 AND 480 AND pan_timer_rounding BETWEEN 0 AND 480)",
@@ -116,7 +118,7 @@ class ResCompany(models.Model):
                 kind, self._pan_period(kind, now.date())
             )
         else:
-            self[name] = False
+            self[name] = self[f"pan_remind_{kind}_until"] = False
 
     def _pan_period(self, kind, day):
         """The week or the month with this day in it."""

@@ -138,7 +138,10 @@ class TestConcurrent(BaseCase):
             threading.Thread(target=run, args=(n, *function))
             for n, function in enumerate(functions)
         ]
-        with mute_logger("odoo.service.model", "odoo.sql_db"):
+        with (
+            mute_logger("odoo.service.model"),
+            self.assertNoLogs("odoo.sql_db", "ERROR"),
+        ):
             for thread in threads:
                 thread.start()
             for thread in threads:

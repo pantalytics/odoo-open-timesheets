@@ -38,6 +38,21 @@ class SaleOrderLine(models.Model):
                 )
         return delivered
 
+    def _recompute_qty_to_invoice(self, start_date, end_date):
+        """Of the hours of a period never more than what is left: those of an invoice that was cancelled and posted
+        again after they were opened are not linked to it any more."""
+        super()._recompute_qty_to_invoice(start_date, end_date)
+        for item in self:
+            if (
+                item.qty_delivered_method == "timesheet"
+                and item._pan_is_approved_only()
+            ):
+                left = max(0, item.qty_delivered - item.qty_invoiced)
+                if item.qty_to_invoice > left:
+                    status = item.invoice_status
+                    item.qty_to_invoice = left
+                    item.invoice_status = status
+
     def _pan_is_approved_only(self):
         """Whether only the approved hours of this item are invoiced."""
         return bool(

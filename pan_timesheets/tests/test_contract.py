@@ -171,3 +171,28 @@ class TestContract(TimesheetCase):
 
     def test_friday(self):
         self.assertIn(FRI, self.expected(self.ann))
+
+    def test_day_off_and_other_working_hours(self):
+        """C11: time off of somebody lasts when the working hours change: these are for closing days only."""
+        half = self.calendar_of([(day, 8, 12) for day in range(5)])
+        self.ann.create_version({"date_version": WED, "resource_calendar_id": half.id})
+        self.env.flush_all()
+        self.env["resource.calendar.leaves"].create(
+            [
+                {
+                    "name": name,
+                    "calendar_id": self.calendar.id,
+                    "resource_id": resource,
+                    "company_id": self.company.id,
+                    "date_from": f"2030-01-{before} 23:00:00",
+                    "date_to": f"2030-01-{day} 22:59:59",
+                }
+                for name, resource, before, day in (
+                    ("Holiday", self.ann.resource_id.id, "07", "10"),
+                    ("Closed", False, "10", "11"),
+                )
+            ]
+        )
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertEqual(self.expected(self.ann), {MON: 8, FRI: 4})

@@ -259,3 +259,16 @@ class TestTimer(TimesheetCase):
             uninstall_hook(self.env)
         self.assertEqual(self.hours(self.ann, FRI), [1])
         self.assertEqual(self.hours(self.bob, FRI), [])
+
+    def test_uninstall_forgotten(self):
+        """X11: how long somebody worked with a forgotten timer is not known: 0 hours, with when it started."""
+        self.start(name="Sketch")
+        with (
+            freeze_time("2030-01-21 10:00:00"),
+            self.assertLogs("odoo.addons.pan_timesheets", "WARNING"),
+        ):
+            uninstall_hook(self.env)
+        line = self.Line.search([("employee_id", "=", self.ann.id)])
+        self.assertEqual((line.date, line.unit_amount), (FRI, 0))
+        self.assertIn("Sketch - Timer from ", line.name)
+        self.assertIn("2030", line.name)
