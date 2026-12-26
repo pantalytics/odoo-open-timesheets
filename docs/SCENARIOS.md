@@ -21,7 +21,7 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | W03 | Employee | Moves with Enter, Tab and the arrows | Next cell, nothing lost; Escape puts the old value back | must | js, E03 |
 | W04 | Employee | Adds a line: project, task | A row to type in; a task of another project is refused | must | unit, E08 |
 | W05 | Employee | Empties a cell | The entry is gone * | must | unit |
-| W06 | Employee | Types abc, -2 or 25 | Not saved, says why; asks before the week goes | must | unit, js, E04 |
+| W06 | Employee | Types abc, -2 or 25 | Not saved, stays in the cell and says why; asks before the week goes | must | unit, js, E04 |
 | W07 | Employee | Copies last week | Only on days without hours, not on days off *; says how many | must | unit, js, E07 |
 | W08 | Employee | Copies twice, or from two tabs | No doubles | must | both, E07 |
 | W09 | Employee | Opens a cell with two entries | A list of both with descriptions; the total is their sum | must | unit, js, E05 |
@@ -41,6 +41,11 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | W23 | Employee | Types a whole week in a new line | The line keeps its place and the field its focus | must | js, E08 |
 | W24 | Employee | Loses the connection | What was typed stays, is sent when it is back or with Enter; asks before the week or page goes | must | js, E26 |
 | W25 | Employee | Has a slow connection | What was typed stays in the cell, grey, until it is saved | | js |
+| W26 | Employee | Has flexible hours and copies last week | Every day is copied, except full days off | must | unit |
+| W27 | Employee | Undoes the copy after changing one copied cell, or after a second copy that found nothing | The unchanged ones go, and it says how many stayed | must | unit, js, E07 |
+| W28 | Employee | Sees a lock | Approved or Invoiced: on hover, and in the list that a tap opens | | unit, js |
+| W29 | Employee, approver | Leaves an earlier week and comes back with Back | The week that was left; from the menu it is this week | must | E30 |
+| W30 | Employee | Types something wrong on a phone | Says why below the task, and marks the tab of that day | must | js, E34 |
 
 ## Timer
 
@@ -61,9 +66,12 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | T13 | Employee | Stops a colleague's timer over RPC | Refused | must | unit |
 | T14 | Employee | Chooses a project of another company after the start | The hours are of the employee there | must | unit |
 | T15 | Employee | Stops when the task went to another project | The hours are on the project it is in now | must | unit |
-| T16 | Employee | Starts, or stops, on a day that is approved | No start; stopping asks for another day | must | unit, js, E27 |
+| T16 | Employee | Starts, or stops, on a day that is approved | No start; stopping asks for another day and names the project and hours, then shows the week of that day | must | unit, js, E27 |
 | T17 | Employee | Uses it on a phone | The whole screen, every project can be chosen | must | js, E22 |
 | T18 | Anybody | Sends hours that are no number over RPC | Refused, no error in the log | | unit |
+| T19 | Employee | Is asked how long it was after a long time | Sees the project and task; can discard, which asks first | must | js |
+| T20 | Employee | Stops on an approved day | The nearest open day up to today is proposed, or none; never one that is still to come * | must | unit, js |
+| T21 | Employee | Types a description and stops on a slow connection | Stop waits for it: the hours have the description | must | js, E35 |
 
 ## Approving
 
@@ -84,8 +92,11 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | A13 | Approver | Works in another company | Sees nobody there, approves nobody there | must | unit |
 | A14 | Approver | Reopens a week with invoiced hours in it | Those stay approved, the rest opens, hours can be added | must | unit |
 | A15 | Approver | Has people in companies with another first day of the week | Everybody by the week of their own company | | unit |
-| A16 | Administrator | Looks for who has no approver | A filter | | unit, E29 |
+| A16 | Administrator | Looks for who has no approver | A filter; a click on the name opens the employee | | unit, E29 |
 | A17 | Approver | Goes on after "not approved, the hours were changed" | The message names the week, and goes with it | | E14 |
+| A18 | Approver | Has people with only entries of 0 hours, as Odoo makes for its own projects | Nothing waits and no week closes; with real hours they go along * | must | unit |
+| A19 | HR | Chooses an approver who misses the right | Everybody of the company can be found; saving says which right is missing | must | unit, E31 |
+| A20 | Approver | Looks for who is missing hours | A filter with the number: less than the contract up to today * | must | unit, E32 |
 
 ## The lock
 
@@ -116,6 +127,7 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | C08 | Employee | Gets other working hours, fixed or flexible | The weeks before keep what they had | must | unit |
 | C09 | Employee | Has no contract dates | By their versions, nothing before the first | must | unit |
 | C10 | Employee | Has flexible hours and a day off | One day less | | unit |
+| C11 | Employee | Was off, and got other working hours after that | The day off still counts | must | unit |
 
 ## Reminders
 
@@ -135,6 +147,9 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | R12 | Reader | Works for two companies | The link opens the company it is about | must | unit, E28 |
 | R13 | Administrator | Has people nobody can approve | They are in the mail to the Administrators | must | unit |
 | R14 | Company | Starts the week on Sunday | Reminders count from Sunday | | unit |
+| R15 | Administrator | Changes who the mail template is for | Still one mail, to who it is about | | unit |
+| R16 | Company | Changes the first day of the week | No day falls between two reminders | | unit |
+| R17 | Approver | Has people with only entries of 0 hours | No mail | | unit |
 
 ## Invoicing (pan_timesheets_sale)
 
@@ -149,7 +164,13 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | I07 | Company | Has another company with it off | That one invoices everything | must | unit |
 | I08 | Company | Credits a part, then turns the option on | Nothing to credit again | must | unit |
 | I09 | Approver | Reopens after a part was credited | Refused when less would be approved than invoiced | must | unit |
-| I10 | Salesperson | Sees less delivered than was worked | The order says how many hours wait for approval | | unit |
+| I10 | Salesperson | Sees less delivered than was worked | The order says how many hours wait for approval | | unit, E33 |
+| I11 | Employee, salesperson | Links hours to an invoice by hand, over RPC or with a default in the context | Refused | must | unit |
+| I12 | Employee | Writes other fields around invoicing over RPC: order, order item, kind of invoicing, company, amount | Open hours are never invoiced | must | unit |
+| I13 | Salesperson | Cancels an invoice, has the hours opened and changed, and posts the same invoice again | The changed hours are not on it; approved again, they are invoiced once | must | unit |
+| I14 | Salesperson | The same after a part was credited | Delivered is never less than invoiced | must | unit |
+| I15 | Salesperson | May not read the hours of everybody | Sees the number on the order as plain text; a link for who may read all of them | must | unit, E33 |
+| I16 | Employee | Has invoiced hours, approved or not | The lock says Invoiced | | unit |
 
 ## Around it
 
@@ -165,3 +186,4 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | X08 | Admin | Moves an Enterprise database here | Nothing lost | must | todo: Migrate's part |
 | X09 | Employee | Reads the mail in Outlook, Gmail, a phone | Looks right | | todo |
 | X10 | Admin | Uninstalls only the Sales part | All hours are delivered again | must | unit |
+| X11 | Admin | Uninstalls with a timer somebody forgot | An entry of 0 hours that names the start, and a line in the log; nothing invented on an order * | must | unit |

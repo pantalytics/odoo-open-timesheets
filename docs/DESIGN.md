@@ -74,24 +74,30 @@ The simplest that a small company expects. Changing one is a change to this list
 | A cell with more than one entry | Opens a list of them instead of guessing which one to change. So does the button beside the hours, for a description |
 | Emptying a cell | Deletes its entry, description included. Not when the project or task is out of reach of the user: those hours are shown, locked |
 | Hours on one day | 0 to 24 in one cell from the week. Lists and imports keep Odoo's freedom |
-| Copy last week | Hours and descriptions, only into days without any hours and only on days the person works. Says how many entries, with Undo: that leaves alone what was changed since. Time off, corrections below zero, closed tasks and archived projects are left out |
+| Copy last week | Hours and descriptions, only into days without any hours and only on days the person works. Says how many entries, with Undo: that leaves alone what was changed since, and says how many. With flexible hours every day counts as a working day, except a full day off. Time off, corrections below zero, closed tasks and archived projects are left out |
 | A period that is not over | Closed up to today. Hours planned after today are not approved yet |
 | Nothing filled in | Nothing to approve: the week stays open |
+| Entries of 0 hours | Wait for nobody and close no week. They are approved along with real hours |
+| Missing | Less than the contract up to and including today. An approved week is not missing: somebody said it is good |
+| Choosing an approver | Every internal user of the company can be found; saving names the right that is missing. That says more than an empty list |
 | Changing approved hours | Only after Reopen, also for the approver. Opening one entry opens its day |
 | Submit | There is none: the reminder and the approver's screen show who is not done |
 | Refuse | There is none: the approver leaves it open or corrects it |
 | What an approver sees | All hours of who they approve, in the week screen also those on private projects and in another company, as they answer for the total |
 | Time off | Entries that Odoo makes of leave need no approval and are not locked: they follow the leave |
 | Timer rounding | Up to the next step, at least the minimum, whole minutes. Per company, off by default. Typed hours are never rounded |
-| A timer on an approved day | Not started there. One that ran when its day was approved asks for another day, first the next open one; the time is never lost. At the uninstallation nobody can choose any more: the hours are written on the day itself |
+| A timer on an approved day | Not started there. One that ran when its day was approved asks for another day and proposes the nearest open one up to today, never a day still to come; the time is never lost |
+| A timer at the uninstallation | Nobody can be asked any more: its hours are written on the day itself, also when that is approved. After more than 10 hours nobody knows what was worked: 0 hours, a description with the start, and a line in the log |
 | Timer over midnight | Counts for the day it was started, on the clock of the user. The question after a long time names that day |
 | A timer longer than 10 hours | Asks how long it was before it saves |
 | The same work twice a day | A timer without a description adds to the entry without one, so a day does not fill up with pieces |
 | Contract hours | By the working hours valid that day (the versions of the employee) in the employee's time zone, minus time off. Nothing before the first version or outside the contract. Who has no working hours set has nothing to compare |
 | Reminder to an employee | When a week or month ended with less than the contract. The first one is for the period in which it was turned on |
 | Reminder to an approver | One mail with everybody who has hours waiting. Whose hours nobody can approve, because there is no approver or manager with the right, or that user is archived, go to the Timesheets Administrators of the company |
-| Reminder at | 8:00 on the clock of the company, some days after the end. A missed run sends only the last period |
-| Invoicing | Only for services invoiced on delivered timesheets. Hours that were invoiced already keep counting: delivered is never less than what was invoiced, as far as there are hours. The order says how many hours wait for approval |
+| Reminder at | 8:00 on the clock of the company, some days after the end. A missed run sends only the last period. Days that fall between two periods, after another first day of the week, are added to the next |
+| Invoicing | Only for services invoiced on delivered timesheets. Hours that were invoiced already keep counting: delivered is never less than what was invoiced, as far as there are hours. The order says how many hours wait for approval, to every salesperson who may read it; a link only for who may read all those hours |
+| The link from hours to an invoice | Only made by invoicing, never by hand. Opening or changing hours lets go of an invoice that was cancelled, so posting it again does not invoice them unseen |
+| Sales order item of open hours | An employee may choose it for their own hours, as in Odoo |
 | Reopen after invoicing | Reopening a week leaves invoiced hours approved and opens the rest, so what was forgotten can be added. The invoiced hours themselves: refused until the invoice is cancelled, or when less would be approved than was invoiced |
 | Sales order item of approved hours | A salesperson may still change it: it says who pays, not how long it took |
 | Deleting an employee with approved hours | Refused; archive instead |
@@ -104,6 +110,7 @@ The simplest that a small company expects. Changing one is a change to this list
 | `account.analytic.line._pan_unlocked_fields()` | Fields that may change on approved hours, such as an invoice |
 | `account.analytic.line._pan_get_used()` | Which hours were used, such as on an invoice, and stay approved when their week is opened again |
 | `account.analytic.line._pan_check_reopen()` | Refusing to reopen these hours |
+| `account.analytic.line._pan_get_lock_reasons()` | The word at the lock: Approved, Invoiced |
 | `hr.employee._pan_expected_hours(first, last)` | Contract hours per day |
 | `hr.employee._pan_approvable_domain()` | Whose hours this user approves |
 

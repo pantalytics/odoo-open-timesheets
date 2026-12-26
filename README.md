@@ -18,7 +18,8 @@ not proven, so do not count on it.
   phone one day at a time.
 - **A timer** in the top bar, in the week and on a task. One per user, and it
   survives a reload. Rounding and a minimum per company.
-- **Approve**: everybody you approve, with their hours, contract and difference.
+- **Approve**: everybody you approve, with their hours, contract and difference,
+  and who is missing hours.
   Approved hours are locked: in the week, in lists, on a task, by import and
   over the API. Reopen undoes it.
 - **Contract**: what the working hours ask, minus time off, next to what was
@@ -48,7 +49,8 @@ You need Odoo 19 Community, nothing from outside Odoo.
    one, the manager approves. Whose hours nobody can approve are for the
    Timesheets Administrators.
 
-Uninstalling writes the hours of running timers first. All hours stay; who
+Uninstalling writes the hours of running timers first; a timer that ran for more
+than 10 hours leaves an entry of 0 hours with its start. All hours stay; who
 approved them does not.
 
 ## Rights
