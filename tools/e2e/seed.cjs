@@ -17,9 +17,8 @@ const day = (number) => new Date(monday + number * DAY).toISOString().slice(0, 1
 
 async function seed() {
     const admin = await new Session().login("admin");
-    const lang = await admin.ref("base.lang_en");
-    await admin.call("res.lang", "write", [[lang], {week_start: "1"}]);
     const company = await admin.ref("base.main_company");
+    await admin.call("res.company", "write", [[company], {pan_week_start: "1"}]);
     const people = {};
     for (const [name, group, manager] of [
         ["Boss", "approver"],

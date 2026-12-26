@@ -87,7 +87,7 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await ann.dialog().locator(".pan_entry_value").nth(1).fill("0:45");
         await ann.dialog().locator(".pan_entry_name").nth(1).fill("Call");
         await shot(ann, "entries");
-        await ann.dialog().locator(".modal-footer .btn-primary").click();
+        await ann.page.keyboard.press("Enter");
         await ann.settle();
         const now = [await cell(ann, "Build", 1).innerText(), await hoursOf(Ann, s.day(1))];
         return (now[0].startsWith("3:00") && now[1] === "0.75,2.25") || now;
@@ -101,25 +101,60 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         const now = [await cell(old, "Design", 0).inputValue(), await hoursOf(Ann, s.day(0), s.design)];
         return now.join() === "6:00,6" || now;
     });
-    await check("E07", "Copy Last Week fills what is empty, and twice makes no doubles", async () => {
-        const before = await hoursOf(Ann, s.day(0));
-        for (const _ of [1, 2]) {
-            await ann.page.click(".pan_copy");
-            await ann.settle(600);
-        }
-        const now = [await hoursOf(Ann, s.day(0)), await hoursOf(Ann, s.day(1), s.design), await hoursOf(Ann, s.day(3))];
-        return (now[0] === before && now[1] === "6" && now[2] === "2,6") || now;
+    await check("E07", "Copy Last Week fills the empty days, can be undone, and twice makes no doubles", async () => {
+        const days = async () => [await hoursOf(Ann, s.day(0)), await hoursOf(Ann, s.day(1)), await hoursOf(Ann, s.day(3))].join(" ");
+        const before = await days();
+        const note = (words) => ann.page.locator(".o_notification", {hasText: words});
+        await ann.page.click(".pan_copy");
+        await note("Entries copied: 6").getByRole("button", {name: "Undo"}).click();
+        await note("Entries copied").waitFor({state: "detached"});
+        await ann.settle();
+        const undone = await days();
+        await ann.page.click(".pan_copy");
+        await note("Entries copied: 6").waitFor();
+        await ann.page.click(".pan_copy");
+        await note("There was nothing to copy.").waitFor();
+        const now = await days();
+        return (undone === before && now === `${before}2,6`) || [before, undone, now];
     });
-    await check("E08", "Add a Line: a project and a task", async () => {
-        const task = await s.admin.create("project.task", {name: `Test ${RUN}`, project_id: s.project});
+    await check("E08", "Add a Line: a project and a task, and type on: the line and the field stay where they are", async () => {
+        const task = await s.admin.create("project.task", {name: `A Test ${RUN}`, project_id: s.project});
         await ann.page.click(".pan_add");
         await ann.dialog().locator(".pan_line_project input").fill(`Website ${RUN}`);
         await ann.page.locator(".o-autocomplete--dropdown-item", {hasText: `Website ${RUN}`}).first().click();
-        await ann.dialog().locator(".pan_line_task input").fill(`Test ${RUN}`);
-        await ann.page.locator(".o-autocomplete--dropdown-item", {hasText: `Test ${RUN}`}).first().click();
+        await ann.dialog().locator(".pan_line_task input").fill(`A Test ${RUN}`);
+        await ann.page.locator(".o-autocomplete--dropdown-item", {hasText: `A Test ${RUN}`}).first().click();
         await ann.dialog().locator(".modal-footer .btn-primary").click();
-        await type(ann, "Test", 2, "1");
-        return (await hoursOf(Ann, s.day(2), task)) === "1";
+        await ann.page.locator(".pan_week_row").last().locator("input:focus").waitFor();
+        await cell(ann, "A Test", 2).focus();
+        for (const hours of ["1", "0:30", "0:15"]) {
+            await ann.page.keyboard.type(hours);
+            await ann.page.keyboard.press("Tab");
+            await ann.settle(400);
+        }
+        const now = [await hoursOf(Ann, s.day(2), task), await hoursOf(Ann, s.day(3), task), await hoursOf(Ann, s.day(4), task)];
+        now.push((await ann.page.locator(".pan_week_row").last().innerText()).includes("A Test"));
+        return now.join() === "1,0.5,0.25,true" || now;
+    });
+    await check("E26", "without a connection the hours stay, are asked about, and go when it is back", async () => {
+        const seat = await sit(Cleo.login);
+        await seat.go("odoo/my-week");
+        await seat.context.setOffline(true);
+        await cell(seat, "Design", 1).fill("7u30");
+        await cell(seat, "Design", 1).press("Enter");
+        await seat.page.locator("input.pan_cell_wrong[title='Not Saved']").waitFor();
+        await seat.page.click("button[title='Next Week']");
+        const said = await seat.dialog().innerText();
+        await seat.dialog().getByRole("button", {name: "Stay"}).click();
+        const kept = await cell(seat, "Design", 1).inputValue();
+        const before = await hoursOf(Cleo, s.day(1));
+        const answer = saved(seat);
+        await seat.context.setOffline(false);
+        await answer;
+        await seat.settle();
+        const now = [kept, before, await cell(seat, "Design", 1).inputValue(), await hoursOf(Cleo, s.day(1))];
+        seat.errors.length = 0; // the browser tells every lost request
+        return (said.includes("7u30") && now.join() === "7u30,,7:30,7.5") || [said, now];
     });
     await check("E09", "the contract: 40 hours, and the difference", async () => {
         await shot(ann, "week");
@@ -187,6 +222,10 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await boss.page.click(".pan_approve_all");
         await boss.page.locator(".o_notification", {hasText: Bob.name}).waitFor();
         await person(boss, Ann).locator(".badge").waitFor();
+        await boss.page.click("button[title='Next Week']");
+        await boss.page.locator(".o_notification", {hasText: Bob.name}).waitFor({state: "detached"});
+        await boss.page.click("button[title='Previous Week']");
+        await person(boss, Ann).locator(".badge").waitFor();
         const states = [await person(boss, Ann).innerText(), await person(boss, Bob).innerText()];
         return (/Approved/.test(states[0]) && !/Approved/.test(states[1])) || states;
     });
@@ -245,6 +284,46 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         return seat.page.url().includes(s.day(-7)) && (await text(seat, ".pan_grand_total")) === "36:00";
     });
 
+    await check("E27", "a timer whose day was approved goes to another day, and none starts there", async () => {
+        const seat = await sit(Cleo.login);
+        const mine = await new Session().login(Cleo.login);
+        const his = await new Session().login(Boss.login);
+        await s.hours("Cleo", s.day(0), 1);
+        await mine.call("pan.timesheet.timer", "start_timer", [s.project, s.build]);
+        const [{seen}] = (await his.call("pan.timesheet.week", "get_team", [s.today])).people.filter((p) => p.id === Cleo.employee);
+        await his.call("pan.timesheet.week", "approve_week", [s.today, [{id: Cleo.employee, seen}]]);
+        await seat.go("odoo/my-week");
+        await seat.page.click(".pan_timer_toggle");
+        await seat.page.click(".pan_timer_stop");
+        await seat.dialog().getByText("Which day?").waitFor();
+        await seat.dialog().locator(".modal-footer .btn-primary").click();
+        await seat.page.waitForFunction(() => !/\d/.test(document.querySelector(".pan_timer_toggle").innerText));
+        const left = await mine.call("pan.timesheet.timer", "get_timer");
+        const later = await s.admin.count("account.analytic.line", [["employee_id", "=", Cleo.employee], ["date", ">", s.today]]);
+        const said = await mine.call("pan.timesheet.timer", "start_timer", [s.project]).then(() => "started", (e) => e.message);
+        const plays = await seat.page.locator(".pan_row_timer").count();
+        return (!left && later === 1 && said.includes("are approved") && !plays) || [left, later, said, plays];
+    });
+    await check("E28", "the link of a mail opens the company it is about", async () => {
+        const second = await s.admin.create("res.company", {name: `Second ${RUN}`, pan_week_start: "1"});
+        await s.admin.call("res.users", "write", [[Eve.user], {company_ids: [[4, second]]}]);
+        await s.admin.create("hr.employee", {name: `Eve There ${RUN}`, user_id: Eve.user, company_id: second});
+        const seat = await sit(Eve.login);
+        await seat.go("odoo/my-week");
+        const here = await text(seat, ".o_switch_company_menu, .o_menu_systray");
+        await seat.go(`odoo/my-week?day=${s.day(-7)}&company=${second}`);
+        const body = await seat.page.locator(".o_web_client").innerText();
+        return (!here.includes("Second") && body.includes(`Second ${RUN}`) && !seat.page.url().includes("company=")) || [here, seat.page.url()];
+    });
+    await check("E29", "the Administrator finds who has no approver", async () => {
+        const seat = await sit("admin");
+        await seat.go(`odoo/approve-timesheets?day=${s.day(-7)}`);
+        await seat.page.click(".pan_filter_no_approver");
+        await seat.settle();
+        const names = await seat.page.locator(".pan_person .pan_open").allInnerTexts();
+        return (names.includes(Max.name) && !names.includes(Bob.name)) || names;
+    });
+
     // A phone
 
     const phone = await sit(Bob.login, {phone: true});
@@ -265,8 +344,16 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await phone.page.click(".pan_timer_toggle");
         await shot(phone, "phone-timer");
         const ok = await wide(phone);
-        await phone.page.keyboard.press("Escape");
-        return ok;
+        await phone.dialog().locator(".pan_timer_field input").first().fill(`Website ${RUN}`);
+        await phone.page.locator(".o-autocomplete--dropdown-item", {hasText: `Website ${RUN}`}).first().click();
+        await phone.page.click(".pan_timer_start");
+        await phone.page.waitForFunction(() => /\d/.test(document.querySelector(".pan_timer_toggle").innerText));
+        const timer = await (await new Session().login(Bob.login)).call("pan.timesheet.timer", "get_timer");
+        await phone.page.click(".pan_timer_toggle");
+        await phone.page.click(".pan_timer_discard");
+        await phone.page.click(".modal-footer .btn-primary");
+        await phone.page.waitForFunction(() => !/\d/.test(document.querySelector(".pan_timer_toggle").innerText));
+        return (ok && timer.project.id === s.project) || [ok, timer];
     });
     await check("E23", "a phone: approving", async () => {
         const seat = await sit(Boss.login, {phone: true});

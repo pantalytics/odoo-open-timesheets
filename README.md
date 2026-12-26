@@ -14,8 +14,8 @@ not proven, so do not count on it.
 ## What it does
 
 - **My Week**: hours per project and task, with the totals of the day and the
-  week. Type, move with the arrows, add a line, copy last week. On a phone one
-  day at a time.
+  week. Type, move with the arrows, add a line, copy last week and undo it. On a
+  phone one day at a time.
 - **A timer** in the top bar, in the week and on a task. One per user, and it
   survives a reload. Rounding and a minimum per company.
 - **Approve**: everybody you approve, with their hours, contract and difference.
@@ -45,7 +45,8 @@ You need Odoo 19 Community, nothing from outside Odoo.
    `addons_path = /path/to/odoo/addons,/path/to/odoo-open-timesheets`
 3. Restart Odoo, choose Update Apps List, and install Open Timesheets.
 4. Choose the Timesheet Approver on the Settings page of each employee. Without
-   one, the manager approves.
+   one, the manager approves. Whose hours nobody can approve are for the
+   Timesheets Administrators.
 
 Uninstalling writes the hours of running timers first. All hours stay; who
 approved them does not.

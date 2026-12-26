@@ -17,22 +17,30 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | Id | Who | What | Expected | Must | How |
 |---|---|---|---|---|---|
 | W01 | Employee | Opens the app | Their own week, with last week's projects ready to type in * | must | unit, E01 |
-| W02 | Employee | Types 7:30, 7.5 or 7,5 in a cell | Seven and a half hours, saved; day and week totals follow | must | unit, js, E02 |
+| W02 | Employee | Types 7:30, 7.5, 7,5, 8u or 7h30 in a cell | Seven and a half hours, saved; day and week totals follow | must | unit, js, E02, E26 |
 | W03 | Employee | Moves with Enter, Tab and the arrows | Next cell, nothing lost; Escape puts the old value back | must | js, E03 |
 | W04 | Employee | Adds a line: project, task | A row to type in; a task of another project is refused | must | unit, E08 |
 | W05 | Employee | Empties a cell | The entry is gone * | must | unit |
-| W06 | Employee | Types abc, -2 or 25 | Not saved, says why | must | unit, js, E04 |
-| W07 | Employee | Copies last week | Hours in empty cells only, not on days off * | must | unit, E07 |
+| W06 | Employee | Types abc, -2 or 25 | Not saved, says why; asks before the week goes | must | unit, js, E04 |
+| W07 | Employee | Copies last week | Only on days without hours, not on days off *; says how many | must | unit, js, E07 |
 | W08 | Employee | Copies twice, or from two tabs | No doubles | must | both, E07 |
 | W09 | Employee | Opens a cell with two entries | A list of both with descriptions; the total is their sum | must | unit, js, E05 |
 | W10 | Employee | Types in a tab that is old | Nothing is overwritten, the screen shows what is there | must | unit, js, E06 |
 | W11 | Employee | Types in the same cell in two tabs at once | One wins, the other hears it | must | both |
 | W12 | Employee | Works on a phone | One day at a time, big fields, nothing to scroll sideways | must | js, E21 |
 | W13 | Employee | Works in a company that writes days | Types 0.5, eight-hour days make 4 hours | must | unit |
-| W14 | Employee | Has a language where the week starts on Sunday | The week starts on Sunday * | | unit |
+| W14 | Company | Starts the week on Sunday | The week, approvals and reminders of everybody there do, in any language * | must | unit |
 | W15 | Employee | Opens somebody else's week | Refused | must | http |
 | W16 | Approver | Opens an employee's week | Sees it and can correct it | must | unit |
 | W17 | Employee | Has no employee record | Told so, no error | | unit |
+| W18 | Employee | Undoes the copy | The copied entries are gone, except those changed since | must | unit, js, E07 |
+| W19 | Employee | Has a correction below zero in a cell | Can still save that cell; it is not copied | must | unit, js |
+| W20 | Employee | Types a description without hours | Not saved, the hours are marked | must | unit, js |
+| W21 | Employee | Has hours on a task they may no longer read | Seen, locked, and not deleted | must | unit, js |
+| W22 | Employee | Has a line of time off | Seen, not to type in | | unit |
+| W23 | Employee | Types a whole week in a new line | The line keeps its place and the field its focus | must | js, E08 |
+| W24 | Employee | Loses the connection | What was typed stays, is sent when it is back or with Enter; asks before the week or page goes | must | js, E26 |
+| W25 | Employee | Has a slow connection | What was typed stays in the cell, grey, until it is saved | | js |
 
 ## Timer
 
@@ -42,15 +50,20 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | T02 | Employee | Starts a second one | The first is stopped and its hours saved | must | unit |
 | T03 | Employee | Starts in two tabs at once | One timer | must | both |
 | T04 | Employee | Stops in two tabs at once | The hours once | must | both |
-| T05 | Employee | Stops where hours cannot be written (approved, project closed) | Says why, the timer runs on | must | unit |
+| T05 | Employee | Stops where hours cannot be written (project closed) | Says why, the timer runs on | must | unit |
 | T06 | Employee | Discards | No hours; asks first | must | unit, E11 |
-| T07 | Employee | Forgets it overnight | Asks how long it was * | must | unit, js |
+| T07 | Employee | Forgets it overnight | Asks how long it was, and names the day * | must | unit, js |
 | T08 | Employee | Has the clock of the computer wrong | The time of the server counts | must | unit, E12 |
 | T09 | Company | Minimum 15, steps of 15 | 3 minutes is 0:15, 16 minutes is 0:30 | must | unit |
 | T10 | Employee | Starts just before midnight | The day of the start, on their own clock * | | unit |
 | T11 | Employee | Starts and stops from a task | The same timer, on that task | | E11 |
 | T12 | Employee | Works elsewhere in Odoo | Sees the timer in the top bar and can stop it there | | E10 |
 | T13 | Employee | Stops a colleague's timer over RPC | Refused | must | unit |
+| T14 | Employee | Chooses a project of another company after the start | The hours are of the employee there | must | unit |
+| T15 | Employee | Stops when the task went to another project | The hours are on the project it is in now | must | unit |
+| T16 | Employee | Starts, or stops, on a day that is approved | No start; stopping asks for another day | must | unit, js, E27 |
+| T17 | Employee | Uses it on a phone | The whole screen, every project can be chosen | must | js, E22 |
+| T18 | Anybody | Sends hours that are no number over RPC | Refused, no error in the log | | unit |
 
 ## Approving
 
@@ -69,6 +82,10 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | A11 | Approver | Approves on Friday | Closed up to today, the weekend stays open * | | unit |
 | A12 | Approver | Approves somebody with nothing filled in | Nothing happens * | | unit |
 | A13 | Approver | Works in another company | Sees nobody there, approves nobody there | must | unit |
+| A14 | Approver | Reopens a week with invoiced hours in it | Those stay approved, the rest opens, hours can be added | must | unit |
+| A15 | Approver | Has people in companies with another first day of the week | Everybody by the week of their own company | | unit |
+| A16 | Administrator | Looks for who has no approver | A filter | | unit, E29 |
+| A17 | Approver | Goes on after "not approved, the hours were changed" | The message names the week, and goes with it | | E14 |
 
 ## The lock
 
@@ -96,6 +113,9 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | C05 | Employee | Lives in another time zone | Their own days | must | unit |
 | C06 | Employee | Started or left in the middle of the week | Only the days of the contract | must | unit |
 | C07 | Employee | Has flexible hours, or none set | Hours per day of the calendar; nothing to compare | | unit |
+| C08 | Employee | Gets other working hours, fixed or flexible | The weeks before keep what they had | must | unit |
+| C09 | Employee | Has no contract dates | By their versions, nothing before the first | must | unit |
+| C10 | Employee | Has flexible hours and a day off | One day less | | unit |
 
 ## Reminders
 
@@ -111,6 +131,10 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | R08 | Company | Has another company with it off | Nothing there | must | unit |
 | R09 | Job | Was down for a month | Only the last period * | | unit |
 | R10 | Job | One company fails | The others get theirs | must | unit |
+| R11 | Reader | Has a user with the same address as the employee | One message, counted where it leaves the server | must | unit |
+| R12 | Reader | Works for two companies | The link opens the company it is about | must | unit, E28 |
+| R13 | Administrator | Has people nobody can approve | They are in the mail to the Administrators | must | unit |
+| R14 | Company | Starts the week on Sunday | Reminders count from Sunday | | unit |
 
 ## Invoicing (pan_timesheets_sale)
 
@@ -123,6 +147,9 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | I05 | Approver | Reopens invoiced hours | Refused; after cancelling the invoice it works | must | unit |
 | I06 | Salesperson | Moves approved hours to another order item | Works; an employee cannot | | unit |
 | I07 | Company | Has another company with it off | That one invoices everything | must | unit |
+| I08 | Company | Credits a part, then turns the option on | Nothing to credit again | must | unit |
+| I09 | Approver | Reopens after a part was credited | Refused when less would be approved than invoiced | must | unit |
+| I10 | Salesperson | Sees less delivered than was worked | The order says how many hours wait for approval | | unit |
 
 ## Around it
 
@@ -130,10 +157,11 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 |---|---|---|---|---|---|
 | X01 | Manager | Reports by employee, project or task | Approved and open apart | must | unit |
 | X02 | Portal user | Calls our methods | Refused | must | http |
-| X03 | Admin | Uninstalls with a timer running and approved weeks | Clean; the hours of the timer are written, all hours stay | must | unit, ci |
+| X03 | Admin | Uninstalls with a timer running and approved weeks | Clean; the hours of the timer are written, also on an approved day, and all hours stay | must | unit, ci |
 | X04 | Anybody | Opens every screen | No error in the browser | must | E24, E25 |
 | X05 | Dutch user | Uses it | Everything in Dutch | | unit: no text without Dutch. The week, Approve and the list looked at in Dutch, once |
 | X06 | Approver | Opens a week with 100 employees | Within two seconds | must | unit: more people, no more queries. By hand, once, 103 people: 1.1 s the first time from the menu, 0.3 s after |
 | X07 | Blind user | Uses the week with a screen reader | Can read and fill in | | todo; names and roles are there |
 | X08 | Admin | Moves an Enterprise database here | Nothing lost | must | todo: Migrate's part |
 | X09 | Employee | Reads the mail in Outlook, Gmail, a phone | Looks right | | todo |
+| X10 | Admin | Uninstalls only the Sales part | All hours are delivered again | must | unit |
