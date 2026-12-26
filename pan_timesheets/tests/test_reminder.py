@@ -248,6 +248,68 @@ class TestReminder(TimesheetCase):
             self.company.pan_remind_employee_next, datetime(2030, 1, 14, 7)
         )
 
+    def test_changed_while_waiting(self):
+        """R18: a period that waits for its mail still gets one when the settings change, and none gets two."""
+        week = {"pan_remind_employee": True}
+        for name, before, changes, moments in (
+            (
+                "later",
+                week,
+                {"pan_remind_employee_delay": 2},
+                {"14": None, "15": ("07", "13")},
+            ),
+            (
+                "earlier",
+                {**week, "pan_remind_employee_delay": 5},
+                {"pan_remind_employee_delay": 1},
+                {"14": ("07", "13"), "18": None, "21": ("14", "20")},
+            ),
+            (
+                "other first day",
+                week,
+                {"pan_week_start": "7"},
+                {"14": ("07", "12"), "20": ("13", "19")},
+            ),
+            (
+                "months",
+                week,
+                {"pan_remind_employee_interval": "months"},
+                {"14": None, "21": None, "32": ("07", "31")},
+            ),
+        ):
+            with self.subTest(name=name), self.env.cr.savepoint() as savepoint:
+                self.company.write(before)
+                self.env.flush_all()
+                with freeze_time("2030-01-14 06:00:00"):
+                    self.company.write(changes)
+                for day, period in moments.items():
+                    moment = f"2030-01-{day}" if int(day) < 32 else "2030-02-01"
+                    sent = self.run_at(f"{moment} 07:00:00")
+                    self.assertEqual(bool(sent), bool(period), day)
+                    self.assertFalse(self.run_at(f"{moment} 08:00:00"))
+                    if period:
+                        last = self.env[MODEL].search([])[0]
+                        self.assertEqual(
+                            (str(last.date_from)[-2:], str(last.date_to)[-2:]), period
+                        )
+                savepoint.rollback()
+                self.env.invalidate_all()
+
+    def test_changed_after_the_mail(self):
+        """R18: the days that were mailed about are not in the next one."""
+        self.company.pan_remind_employee = True
+        self.run_at("2030-01-14 07:00:00")
+        with freeze_time("2030-01-14 09:00:00"):
+            self.company.pan_remind_employee_interval = "months"
+        self.assertTrue(self.run_at("2030-02-01 07:00:00"))
+        last = self.env[MODEL].search([])[0]
+        self.assertEqual((last.date_from.day, last.date_to.day), (14, 31))
+        with freeze_time("2030-02-01 09:00:00"):
+            self.company.pan_remind_employee_interval = "weeks"
+        self.assertTrue(self.run_at("2030-02-04 07:00:00"))
+        last = self.env[MODEL].search([])[0]
+        self.assertEqual((last.date_from.day, last.date_to.day), (1, 3))
+
     def test_down_for_a_month(self):
         """R09: only the last week."""
         self.company.pan_remind_employee = True

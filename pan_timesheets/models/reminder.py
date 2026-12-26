@@ -63,17 +63,17 @@ class TimesheetReminder(models.Model):
         company = company.with_context(allowed_company_ids=company.ids).with_company(
             company
         )
-        people = getattr(self.with_env(company.env), f"_get_{kind}s")(
-            company, first, last
-        )
+        people = {}
+        if first <= last:
+            people = getattr(self.with_env(company.env), f"_get_{kind}s")(
+                company, first, last
+            )
         for user, values in people.items():
             if self._remember(company, kind, user, first, last):
                 self._send(company, kind, user, first, last, values)
-        company[f"pan_remind_{kind}_until"] = last
-        following = company._pan_period(kind, last + timedelta(days=1))
-        company[f"pan_remind_{kind}_next"] = company._pan_reminder_moment(
-            kind, following
-        )
+        until = f"pan_remind_{kind}_until"
+        company[until] = max(last, company[until] or last)
+        company._pan_plan_reminder(kind)
 
     @api.model
     def _get_last_period(self, company, kind):
@@ -83,10 +83,10 @@ class TimesheetReminder(models.Model):
         period = company._pan_period(kind, today)
         while company._pan_reminder_moment(kind, period) > now:
             period = company._pan_period(kind, period[0] - timedelta(days=1))
-        # Weeks that start on another day since leave some days between two periods: those come along.
+        # From the day after the last one: with other weeks or months since, periods overlap or leave days between them.
         first, last = period
         until = company[f"pan_remind_{kind}_until"]
-        if until and timedelta(1) < first - until <= timedelta(7):
+        if until and first - until <= timedelta(7):
             first = until + timedelta(days=1)
         return first, last
 

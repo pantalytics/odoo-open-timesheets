@@ -329,6 +329,8 @@ class TestConcurrent(BaseCase):
         with self.transaction() as env:
             company = env["res.company"].browse(self.company_id)
             company.pan_remind_employee = True
+            # Of a period before the running one, as after some weeks.
+            company.pan_remind_employee_until = False
 
         def remind(env):
             model = env["pan.timesheet.reminder"]
