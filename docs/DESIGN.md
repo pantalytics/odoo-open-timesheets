@@ -74,34 +74,81 @@ The simplest that a small company expects. Changing one is a change to this list
 | A cell with more than one entry | Opens a list of them instead of guessing which one to change. So does the button beside the hours, for a description |
 | Emptying a cell | Deletes its entry, description included. Not when the project or task is out of reach of the user: those hours are shown, locked |
 | Hours on one day | 0 to 24 in one cell from the week. Lists and imports keep Odoo's freedom |
-| Copy last week | Hours and descriptions, only into days without any hours and only on days the person works. Says how many entries, with Undo: that leaves alone what was changed since, and says how many. With flexible hours every day counts as a working day, except a full day off. Time off, corrections below zero, closed tasks and archived projects are left out |
+| Copy last week | Hours and descriptions, only into days without any hours and only on days the person works. Says how many entries, and how many not and why; when more than one reason holds, the first of: approved, no working day, the day has hours, project or task not in use. With Undo: that leaves alone what was changed since, and says how many. With flexible hours every day counts as a working day, except a full day off. Time off, corrections below zero, closed tasks and archived projects are left out |
 | A period that is not over | Closed up to today. Hours planned after today are not approved yet |
 | Nothing filled in | Nothing to approve: the week stays open |
 | Entries of 0 hours | Wait for nobody and close no week. They are approved along with real hours |
 | Missing | Less than the contract up to and including today. An approved week is not missing: somebody said it is good |
-| Choosing an approver | Every internal user of the company can be found; saving names the right that is missing. That says more than an empty list |
-| Changing approved hours | Only after Reopen, also for the approver. Opening one entry opens its day |
+| Choosing an approver | Every internal user of the company can be found; saving names the right that is missing, or that they do not work in the company of the employee. That says more than an empty list |
+| Back in the browser | Asks before what was typed in the week or in a list of entries is lost. The X and Escape of the list close it as every dialog in Odoo. Approve keeps its week, filter and search in the address |
+| Changing approved hours | Only after Reopen, also for the approver. Opening one entry opens its day. A partly approved week can be approved again |
 | Submit | There is none: the reminder and the approver's screen show who is not done |
 | Refuse | There is none: the approver leaves it open or corrects it |
 | What an approver sees | All hours of who they approve, in the week screen also those on private projects and in another company, as they answer for the total |
 | Time off | Entries that Odoo makes of leave need no approval and are not locked: they follow the leave |
 | Timer rounding | Up to the next step, at least the minimum, whole minutes. Per company, off by default. Typed hours are never rounded |
 | A timer on an approved day | Not started there. One that ran when its day was approved asks for another day and proposes the nearest open one up to today, never a day still to come; the time is never lost |
-| A timer at the uninstallation | Nobody can be asked any more: its hours are written on the day itself, also when that is approved. After more than 10 hours nobody knows what was worked: 0 hours, a description with the start, and a line in the log |
+| A timer at the uninstallation | Nobody can be asked any more: its hours are written on the day itself, also when that is approved. Without a project they go to the internal project of the company, as Timer without a project. After more than 10 hours nobody knows what was worked: 0 hours, a description with the start, and a line in the log |
 | Timer over midnight | Counts for the day it was started, on the clock of the user. The question after a long time names that day |
 | A timer longer than 10 hours | Asks how long it was before it saves |
 | The same work twice a day | A timer without a description adds to the entry without one, so a day does not fill up with pieces |
 | Contract hours | By the working hours valid that day (the versions of the employee) in the employee's time zone, minus time off. Nothing before the first version or outside the contract. Who has no working hours set has nothing to compare |
 | Reminder to an employee | When a week or month ended with less than the contract. The first one is for the period in which it was turned on |
 | Reminder to an approver | One mail with everybody who has hours waiting. Whose hours nobody can approve, because there is no approver or manager with the right, or that user is archived, go to the Timesheets Administrators of the company |
-| Reminder at | 8:00 on the clock of the company, some days after the end. A missed run sends only the last period. Days that fall between two periods, after another first day of the week, are added to the next |
-| Invoicing | Only for services invoiced on delivered timesheets. Hours that were invoiced already keep counting: delivered is never less than what was invoiced, as far as there are hours. The order says how many hours wait for approval, to every salesperson who may read it; a link only for who may read all those hours |
-| The link from hours to an invoice | Only made by invoicing, never by hand. Opening or changing hours lets go of an invoice that was cancelled, so posting it again does not invoice them unseen |
+| Reminder at | 8:00 on the clock of the company, some days after the end. A missed run sends only the last period. Days that fall between two periods, after another first day of the week, are added to the next. After another setting the next mail is about the period after the last one that was mailed, so nothing is skipped or mailed twice |
+| Invoicing | Only for services invoiced on delivered timesheets, by [one rule](#what-an-order-delivers-and-invoices). The order says how many hours wait for approval, to every salesperson who may read it; a link only for who may read all those hours |
+| The link from hours to an invoice | Only made by invoicing, never by hand. Opening or changing hours, or another order item, lets go of an invoice that was cancelled; that it was there is kept in Earlier Invoices, so posting it again counts them once. Only an invoice of the same order item counts |
 | Sales order item of open hours | An employee may choose it for their own hours, as in Odoo |
-| Reopen after invoicing | Reopening a week leaves invoiced hours approved and opens the rest, so what was forgotten can be added. The invoiced hours themselves: refused until the invoice is cancelled, or when less would be approved than was invoiced |
+| Reopen after invoicing | Reopening a week leaves invoiced hours approved, says how many, and opens the rest, so what was forgotten can be added. With nothing to open nothing changes: forgotten hours go on another day. Hours stay approved only for an invoice they are on themselves, until it is cancelled or credited in full |
 | Sales order item of approved hours | A salesperson may still change it: it says who pays, not how long it took |
 | Deleting an employee with approved hours | Refused; archive instead |
 | Not there | Submitting, a merge wizard, planned hours in the grid, working without a connection for longer: what was typed stays in its cell and is sent when the connection is back, but not after the page is closed, and it asks before that |
+
+## What an order delivers and invoices
+
+With the option on, an order item behaves as in Odoo if the open hours did not exist. Hours that were invoiced already
+are the exception: open or not, they count up to what they were invoiced for, so the order never asks for that money
+back. Where the two cannot both be: open hours are never put on an invoice, then approved hours can always be invoiced,
+then the number is exact.
+
+The numbers are delivered, invoiced and to invoice. Every line is a case of `pan_timesheets_sale/tests/test_rule.py`,
+that also runs it in plain Odoo; it has more of them. The first table is the same as in Odoo, with open hours around that
+change nothing.
+
+| Approved hours | Then | As in Odoo |
+|---|---|---|
+| 8 | Invoice | 8, 8, 0 |
+| 8, later 4 | Invoice the 8 | 12, 8, 4 |
+| 8 | Quantity on the invoice raised to 10 | 8, 10, -2 |
+| 8, later 1 | The same, then the wizard: it invoices the 1 | 9, 11, -2 |
+| 8 | The same, then the wizard without new hours: a credit note | 8, 8, 0 |
+| 8 | Quantity lowered to 5 | 8, 5, 3 |
+| 8, later 4 | Credit 2 | 12, 6, 6 |
+| 8, later 4 | Credit 2, then invoice the period of the 4 | 12, 10, 2 |
+| 8 | Credit all | 8, 0, 8 |
+| 8 | Cancel; post it again | 8, 0, 8; 8, 8, 0 |
+| 8 | Cancel, invoice again, post the first again | 8, 16, -8 |
+| 8 and 4 | Invoice the period of the 4 | 12, 4, 8 |
+| 8, later -3 | Invoice before the correction | 5, 8, -3 |
+
+| Open hours that were invoiced | Ours | Odoo, that counts all hours |
+|---|---|---|
+| 8 invoiced, option turned on | 8, 8, 0 | 8, 8, 0 |
+| The same, 4 new ones approved | 12, 8, 4 | 12, 8, 4 |
+| The same, 4 new ones open | 8, 8, 0 | 12, 8, 4 |
+| 8 invoiced as 5, option turned on | 5, 5, 0 | 8, 5, 3 |
+| 8 invoiced, 2 credited, option turned on | 6, 6, 0 | 8, 6, 2 |
+| The same, 4 new ones approved | 10, 6, 4 | 12, 6, 6 |
+| The same, those 4 invoiced, by period or not | 10, 10, 0 | 12, 10, 2 or 12, 12, 0 |
+| 8 invoiced, all credited, option turned on | 0, 0, 0 | 8, 0, 8 |
+| 10 invoiced, option turned on, then off, 4 new ones open | 14, 10, 4 | 14, 10, 4 |
+| Option on, 8 invoiced, cancelled, opened again | 0, 0, 0 | 8, 0, 8 |
+| The same, posted again | 8, 8, 0 | 8, 8, 0 |
+| The same, changed to 12 before that | 8, 8, 0; approved 12, 8, 4 | 12, 8, 4 |
+
+Which hours were on which invoice is written down when a link goes (`pan_earlier_invoice_ids`) and not worked out from the
+quantities afterwards. At the installation of `pan_timesheets_sale` it is written down once for invoices with a credit
+note, where Odoo took the link away.
 
 ## For the modules that connect
 

@@ -50,8 +50,9 @@ You need Odoo 19 Community, nothing from outside Odoo.
    Timesheets Administrators.
 
 Uninstalling writes the hours of running timers first; a timer that ran for more
-than 10 hours leaves an entry of 0 hours with its start. All hours stay; who
-approved them does not.
+than 10 hours leaves an entry of 0 hours with its start, and one without a
+project goes to the internal project of the company. All hours stay; who approved
+them does not.
 
 ## Rights
 

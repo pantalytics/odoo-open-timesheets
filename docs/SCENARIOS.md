@@ -46,6 +46,10 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | W28 | Employee | Sees a lock | Approved or Invoiced: on hover, and in the list that a tap opens | | unit, js |
 | W29 | Employee, approver | Leaves an earlier week and comes back with Back | The week that was left; from the menu it is this week | must | E30 |
 | W30 | Employee | Types something wrong on a phone | Says why below the task, and marks the tab of that day | must | js, E34 |
+| W31 | Employee | Copies a week with weekend, approved or closed work in it | Says how many were not copied and why; nothing to copy only after an empty week * | must | unit, js, E07 |
+| W32 | Employee | Goes back in the browser with a changed list of entries open, the way to close it on a phone | Asks, and names what is not saved; Stay keeps it | must | js, E37 |
+| W33 | Employee | Types something wrong on a wide screen or in a list of entries | The reason as text; the icon goes to that field | must | js, E34 |
+| W34 | Employee | Types while the approver approves | Said once: approved now, and not changed | | js |
 
 ## Timer
 
@@ -72,6 +76,8 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | T19 | Employee | Is asked how long it was after a long time | Sees the project and task; can discard, which asks first | must | js |
 | T20 | Employee | Stops on an approved day | The nearest open day up to today is proposed, or none; never one that is still to come * | must | unit, js |
 | T21 | Employee | Types a description and stops on a slow connection | Stop waits for it: the hours have the description | must | js, E35 |
+| T22 | Employee | Stops on an approved day, on a phone | The day is shown with its weekday, and is the one that opens after it | must | js, E38 |
+| T23 | Employee | Clicks twice on Start or Stop | One start or stop, and no word about another tab | | js |
 
 ## Approving
 
@@ -95,8 +101,11 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | A16 | Administrator | Looks for who has no approver | A filter; a click on the name opens the employee | | unit, E29 |
 | A17 | Approver | Goes on after "not approved, the hours were changed" | The message names the week, and goes with it | | E14 |
 | A18 | Approver | Has people with only entries of 0 hours, as Odoo makes for its own projects | Nothing waits and no week closes; with real hours they go along * | must | unit |
-| A19 | HR | Chooses an approver who misses the right | Everybody of the company can be found; saving says which right is missing | must | unit, E31 |
+| A19 | HR | Chooses an approver who misses the right, or does not work in the company of the employee | Everybody of the company can be found; saving says what is wrong | must | unit, E31 |
 | A20 | Approver | Looks for who is missing hours | A filter with the number: less than the contract up to today * | must | unit, E32 |
+| A21 | Approver | Has a partly approved week | Can approve it again | must | unit |
+| A22 | Approver | Reopens a week in which all hours are invoiced | Nothing changes, and it says they stay approved; otherwise how many stay * | must | unit, js |
+| A23 | Approver | Comes back to Approve with Back, or reloads | The week, filter and search are still there | must | E36 |
 
 ## The lock
 
@@ -128,6 +137,7 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | C09 | Employee | Has no contract dates | By their versions, nothing before the first | must | unit |
 | C10 | Employee | Has flexible hours and a day off | One day less | | unit |
 | C11 | Employee | Was off, and got other working hours after that | The day off still counts | must | unit |
+| C12 | Employee | Has flexible hours and half a closing day | Half a day less | | unit |
 
 ## Reminders
 
@@ -150,6 +160,7 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | R15 | Administrator | Changes who the mail template is for | Still one mail, to who it is about | | unit |
 | R16 | Company | Changes the first day of the week | No day falls between two reminders | | unit |
 | R17 | Approver | Has people with only entries of 0 hours | No mail | | unit |
+| R18 | Company | Changes the settings while a mail is still to come, or after it went | The period that waits is still mailed, and no days twice * | must | unit |
 
 ## Invoicing (pan_timesheets_sale)
 
@@ -171,6 +182,13 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | I14 | Salesperson | The same after a part was credited | Delivered is never less than invoiced | must | unit |
 | I15 | Salesperson | May not read the hours of everybody | Sees the number on the order as plain text; a link for who may read all of them | must | unit, E33 |
 | I16 | Employee | Has invoiced hours, approved or not | The lock says Invoiced | | unit |
+| I17 | Salesperson | Invoices, raises or lowers a quantity, credits, cancels, posts again, uses a period, with open hours around | The numbers of Odoo without those hours | must | unit: the table |
+| I18 | Salesperson | The same with hours that were invoiced and are open now, also from before the installation | They count up to what they were invoiced for | must | unit: the table |
+| I19 | Approver | Opens approved hours that are on no invoice, while the order has more invoiced than delivered | Works; only hours on an invoice that counts stay approved | must | unit |
+| I20 | Approver | Opens hours on a product invoiced by hand or by milestone | Works; they do not wait for approval on the order either | must | unit |
+| I21 | Employee | Moves hours of a cancelled invoice to another order | They are new there; the first invoice posted again does not count for the second | must | unit |
+| I22 | Salesperson | Cancels an invoice with hours that are open | They wait for approval again on the order | | unit |
+| I23 | Salesperson | Creates an invoice while all hours wait for approval | Says how many hours wait; otherwise the message of Odoo | must | unit, E33 |
 
 ## Around it
 
