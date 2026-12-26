@@ -53,22 +53,25 @@ class TimesheetWeek(models.AbstractModel):
         )
         return {
             "copied": len(lines),
-            "undo": {"ids": lines.ids, "seen": fingerprint(lines.sudo())},
+            "undo": [[line.id, fingerprint(line)] for line in lines.sudo()],
             "week": self.get_week(employee.id, first),
         }
 
     @api.model
-    def undo_copy(self, employee_id, day, ids, seen):
-        """Delete what was copied. Nothing happens when somebody changed any of it since."""
+    def undo_copy(self, employee_id, day, copied):
+        """Delete what was copied: ``[id, seen]`` each. What was changed since stays, and is counted."""
         employee = self._get_employee(employee_id)
         if not employee:
             raise UserError(self.env._("There is no employee for your user."))
         self.env["pan.timesheet.lock"]._touch(employee)
         first, last = week_of(employee.company_id, day)
+        copied = {line_id: seen for line_id, seen in copied}
         lines = self._search_lines(employee, first, last).filtered(
-            lambda line: line.id in ids
+            lambda line: line.id in copied
         )
-        changed = len(lines) != len(ids) or fingerprint(lines) != seen
-        if not changed:
-            lines.sudo(False).unlink()
-        return {"changed": changed, "week": self.get_week(employee.id, first)}
+        same = lines.filtered(lambda line: fingerprint(line) == copied[line.id])
+        same.sudo(False).unlink()
+        return {
+            "kept": len(lines - same),
+            "week": self.get_week(employee.id, first),
+        }

@@ -225,7 +225,11 @@ class TestTimer(TimesheetCase):
         self.approve(self.boss, self.ann)
         with self.at("11 10:00:00"):
             result = self.Timer.stop_timer(timer["id"])
-            self.assertEqual(result["closed"], {"day": str(FRI), "next": "2030-01-12"})
+            # The nearest one before it: a day that is still to come is only for the user to choose.
+            self.assertEqual(
+                result["closed"],
+                {"day": str(FRI), "nearest": "2030-01-06", "hours": 1},
+            )
             self.assertEqual(result["timer"]["id"], timer["id"])
             result = self.start(seen=timer["id"])
             self.assertEqual(result["closed"]["day"], str(FRI))
@@ -238,6 +242,20 @@ class TestTimer(TimesheetCase):
                 self.start()
             self.assertIn("01/11/2030", str(refused.exception))
         self.assertFalse(self.Timer.get_timer())
+
+    def test_nearest_open_day(self):
+        """T20: the day after it when that is there already, and none when all of them are approved."""
+        timer = self.start()["timer"]
+        self.write_hours(self.ann, MON, 1)
+        self.approve(self.boss, self.ann)
+        close = self.env["pan.timesheet.approval"]._close
+        with self.at("12 10:00:00"):
+            closed = self.Timer.stop_timer(timer["id"], 2)["closed"]
+            self.assertEqual(closed["nearest"], "2030-01-12")
+        with self.at("11 10:00:00"):
+            close(self.ann, FRI.replace(year=2029, month=11, day=1), FRI)
+            closed = self.Timer.stop_timer(timer["id"])["closed"]
+            self.assertFalse(closed["nearest"])
 
     def test_uninstall_approved(self):
         """X03: at the uninstallation nobody can choose another day any more: the hours are written on the approved."""

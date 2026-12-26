@@ -5,6 +5,7 @@ import { Dropdown } from "@web/core/dropdown/dropdown";
 import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { formatPlace } from "../format";
 import { TimerDialog, TimerForm, useClock } from "./timer_form";
 
 export class TimerSystray extends Component {
@@ -21,8 +22,7 @@ export class TimerSystray extends Component {
     }
 
     get title() {
-        const { project, task } = this.timerState.timer || {};
-        return [project && project.name, task && task.name].filter(Boolean).join(" / ");
+        return formatPlace(this.timerState.timer || {});
     }
 
     openDialog() {

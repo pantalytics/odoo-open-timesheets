@@ -650,17 +650,6 @@ msgid "One per employee."
 msgstr "Een per werknemer."
 
 #. module: pan_timesheets
-#: model:ir.model.fields,help:pan_timesheets.field_hr_employee__pan_timesheet_approver_id
-msgid ""
-"Only users with the right User: all timesheets can be chosen. Without an "
-"approver the manager approves, when that user has this right. Otherwise the "
-"Timesheets Administrators do."
-msgstr ""
-"Alleen gebruikers met het recht Gebruiker: alle urenstaten kunnen worden "
-"gekozen. Zonder goedkeurder keurt de manager goed, als die gebruiker dit "
-"recht heeft. Anders doen de beheerders van Urenstaten dat."
-
-#. module: pan_timesheets
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__account_analytic_line__pan_approval_state__open
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__timesheets_analysis_report__pan_approval_state__open
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.analytic_line_search
@@ -1208,3 +1197,51 @@ msgstr "minuten"
 #: model:ir.model,name:pan_timesheets.model_hr_version
 msgid "Version"
 msgstr "Versie"
+
+#. module: pan_timesheets
+#. 
+#: model:ir.model.fields,help:pan_timesheets.field_hr_employee__pan_timesheet_approver_id
+msgid ""
+"Needs the right User: all timesheets. Without an approver the manager "
+"approves, when that user has this right. Otherwise the Timesheets "
+"Administrators do."
+msgstr ""
+"Heeft het recht Gebruiker: alle urenstaten nodig. Zonder goedkeurder keurt "
+"de manager goed, als die gebruiker dit recht heeft. Anders doen de "
+"beheerders van Urenstaten dat."
+
+#. module: pan_timesheets
+#. 
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_employee_until
+msgid "Employees Reminded Until"
+msgstr "Werknemers herinnerd tot en met"
+
+#. module: pan_timesheets
+#. 
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_approver_until
+msgid "Approvers Reminded Until"
+msgstr "Goedkeurders herinnerd tot en met"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "At most %s a day"
+msgstr "Hoogstens %s per dag"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Entries kept, they were changed: %s"
+msgstr "Regels gebleven omdat ze zijn gewijzigd: %s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "Missing ("
+msgstr "Ontbreekt ("
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
+msgid "Timer from %s, never stopped"
+msgstr "Timer van %s, nooit gestopt"

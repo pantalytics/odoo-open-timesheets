@@ -207,6 +207,12 @@ class TestReminder(TimesheetCase):
             self.assertIn(text, body)
         self.assertNotIn("Eve", body)
 
+    def test_no_hours(self):
+        """R17: entries of 0 hours are no reason for a mail to an approver."""
+        self.company.pan_remind_approver = True
+        self.write_hours(self.ann, MON, 0)
+        self.assertFalse(self.run_at("2030-01-16 07:00:00"))
+
     def test_month(self):
         """R06: days after the end of the month, on the clock of the company."""
         self.company.write(

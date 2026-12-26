@@ -10,7 +10,14 @@ import { formatValue, parseValue } from "../format";
 export class LongTimerDialog extends Component {
     static template = "pan_timesheets.LongTimerDialog";
     static components = { Dialog };
-    static props = { seconds: Number, day: String, onConfirm: Function, close: Function };
+    static props = {
+        place: String,
+        seconds: Number,
+        day: String,
+        onConfirm: Function,
+        onDiscard: Function,
+        close: Function,
+    };
 
     setup() {
         this.state = useState({ text: "", wrong: false });
@@ -24,6 +31,11 @@ export class LongTimerDialog extends Component {
     /** The hours go to the day it was started, which is not always today. */
     get day() {
         return deserializeDate(this.props.day).toFormat("cccc d MMMM");
+    }
+
+    /** Asks first, on top of this: who changes their mind is still here. */
+    discard() {
+        this.props.onDiscard(this.props.close);
     }
 
     async confirm() {

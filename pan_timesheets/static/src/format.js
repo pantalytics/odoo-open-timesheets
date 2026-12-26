@@ -50,6 +50,11 @@ export function formatPeriod(first, last) {
     return `${from.toFormat(format)} – ${to.toFormat("d MMMM yyyy")}`;
 }
 
+/** Where hours are: Website / Design. */
+export function formatPlace({ project, task }) {
+    return [project && project.name, task && task.name].filter(Boolean).join(" / ");
+}
+
 export function sum(numbers) {
     return numbers.reduce((total, number) => total + (number || 0), 0);
 }

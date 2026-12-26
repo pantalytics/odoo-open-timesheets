@@ -54,6 +54,10 @@ export class TimesheetTeam extends Component {
         return this.state.team.people.filter((person) => !person.has_approver);
     }
 
+    get missing() {
+        return this.state.team.people.filter((person) => person.missing);
+    }
+
     /** The days of somebody, when the weeks of their company are not those of the screen. */
     otherWeek({ first, last }) {
         return first === this.state.team.first ? "" : formatPeriod(first, last);
@@ -61,9 +65,12 @@ export class TimesheetTeam extends Component {
 
     get people() {
         const text = this.state.search.trim().toLowerCase();
-        const people =
-            { waiting: this.waiting, no_approver: this.withoutApprover }[this.state.filter] ||
-            this.state.team.people;
+        const filters = {
+            waiting: this.waiting,
+            missing: this.missing,
+            no_approver: this.withoutApprover,
+        };
+        const people = filters[this.state.filter] || this.state.team.people;
         return people.filter((person) => person.name.toLowerCase().includes(text));
     }
 
@@ -105,7 +112,20 @@ export class TimesheetTeam extends Component {
         return this.load(day);
     }
 
+    difference(person) {
+        return this.format(person.value - person.expected, person);
+    }
+
+    /** The week, or among those without an approver the employee, to choose one. */
     open(person) {
+        if (this.state.filter === "no_approver" && this.state.team.can_open_employee) {
+            return this.action.doAction({
+                type: "ir.actions.act_window",
+                res_model: "hr.employee",
+                res_id: person.id,
+                views: [[false, "form"]],
+            });
+        }
         return this.action.doAction("pan_timesheets.action_week", {
             additionalContext: { active_id: person.id, pan_day: person.first },
         });

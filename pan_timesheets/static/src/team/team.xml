@@ -15,10 +15,13 @@
                 </t>
             </t>
             <div class="d-flex flex-wrap gap-2 px-3 py-2 align-items-center">
-                <div class="btn-group">
+                <div class="btn-group flex-wrap">
                     <button class="btn btn-secondary" t-att-class="{ active: state.filter === 'all' }" t-on-click="() => (this.state.filter = 'all')">Everybody</button>
                     <button class="pan_filter_waiting btn btn-secondary" t-att-class="{ active: state.filter === 'waiting' }" t-on-click="() => (this.state.filter = 'waiting')">
                         To Approve (<t t-esc="waiting.length" />)
+                    </button>
+                    <button t-if="missing.length or state.filter === 'missing'" class="pan_filter_missing btn btn-secondary" t-att-class="{ active: state.filter === 'missing' }" t-on-click="() => (this.state.filter = 'missing')">
+                        Missing (<t t-esc="missing.length" />)
                     </button>
                     <button t-if="withoutApprover.length or state.filter === 'no_approver'" class="pan_filter_no_approver btn btn-secondary" t-att-class="{ active: state.filter === 'no_approver' }" t-on-click="() => (this.state.filter = 'no_approver')">
                         No Approver (<t t-esc="withoutApprover.length" />)
@@ -34,13 +37,14 @@
                             <span class="visually-hidden" t-esc="person.name" />
                         </CheckBox>
                         <button class="pan_open btn btn-link p-0 fw-bold text-truncate" t-on-click="() => this.open(person)" t-esc="person.name" />
-                        <div class="ms-auto"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="person.state" /></t></div>
-                        <button t-if="person.waiting" class="pan_approve btn text-nowrap btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
+                        <button t-if="person.waiting" class="pan_approve ms-auto btn text-nowrap btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
                     </div>
                     <div t-if="otherWeek(person)" class="text-muted small" t-esc="otherWeek(person)" />
-                    <div class="d-flex gap-3">
+                    <div class="d-flex flex-wrap gap-3 align-items-center">
                         <span><b t-esc="format(person.value, person)" /><span t-if="person.expected !== null" class="text-muted"> / <t t-esc="format(person.expected, person)" /></span></span>
+                        <span t-if="person.expected !== null" class="pan_person_difference" t-att-class="{ 'text-danger': difference(person).startsWith('-') }" t-esc="difference(person)" />
                         <span t-if="person.waiting" class="text-muted">To Approve <t t-esc="format(person.open, person)" /></span>
+                        <t t-call="pan_timesheets.State"><t t-set="state_of" t-value="person.state" /></t>
                     </div>
                 </div>
             </div>
@@ -70,8 +74,7 @@
                         <td class="text-end" t-esc="format(person.value, person)" />
                         <t t-if="person.expected !== null">
                             <td class="text-end text-muted" t-esc="format(person.expected, person)" />
-                            <t t-set="difference" t-value="format(person.value - person.expected, person)" />
-                            <td class="text-end" t-att-class="{ 'text-danger': difference.startsWith('-') }" t-esc="difference" />
+                            <td class="text-end" t-att-class="{ 'text-danger': difference(person).startsWith('-') }" t-esc="difference(person)" />
                         </t>
                         <t t-else=""><td /><td /></t>
                         <td class="text-end"><t t-if="person.waiting" t-esc="format(person.open, person)" /></td>

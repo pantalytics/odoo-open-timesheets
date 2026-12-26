@@ -1,8 +1,10 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from freezegun import freeze_time
+
 from odoo.exceptions import AccessError, UserError, ValidationError
 
-from .common import APPROVER, FRI, MON, SAT, TUE, USER, TimesheetCase
+from .common import APPROVER, FRI, MON, SAT, THU, TUE, USER, WED, TimesheetCase
 
 
 class TestApproval(TimesheetCase):
@@ -292,3 +294,51 @@ class TestApproval(TimesheetCase):
 
     def test_approver_group(self):
         self.assertTrue(self.boss.user_id.has_group(APPROVER))
+
+    def test_no_hours(self):
+        """A18: entries of 0 hours, as Odoo makes for its own projects, are not waiting and close no week. They go
+        along with real hours."""
+        nothing = self.write_hours(self.ann, MON, 0)
+        row = self.team_row(self.boss, self.ann)
+        self.assertFalse(row["waiting"])
+        self.assertFalse(self.week(self.ann).get_week(self.ann.id, str(MON))["waiting"])
+        self.assertEqual(self.approve(self.boss, self.ann)["approved"], 0)
+        self.assertEqual(nothing.pan_approval_state, "open")
+        self.write_hours(self.ann, TUE, 1)  # the day is not closed
+        self.assertTrue(self.team_row(self.boss, self.ann)["waiting"])
+        self.assertEqual(self.approve(self.boss, self.ann)["approved"], 1)
+        self.assertEqual(nothing.pan_approval_state, "approved")
+        self.assertEqual(self.team_row(self.boss, self.ann)["state"], "approved")
+        with self.assertRaises(UserError):
+            self.write_hours(self.ann, MON, 1)
+
+    def test_choose_approver(self):
+        """A19: every internal user of the company can be found, and who misses the right is named."""
+        field = self.env["hr.employee"]._fields["pan_timesheet_approver_id"]
+        domain = field.get_comodel_domain(self.env["hr.employee"])
+        portal = self.make_user("Portal", "base.group_portal")
+        found = self.env["res.users"].search(domain)
+        self.assertIn(self.bob.user_id, found)
+        self.assertNotIn(portal, found)
+        with self.assertRaises(ValidationError) as refused, self.env.cr.savepoint():
+            self.ann.pan_timesheet_approver_id = self.bob.user_id
+        self.assertIn("Bob needs the right", str(refused.exception))
+
+    def test_missing(self):
+        """A20: who wrote less than the contract up to today. Today is Friday."""
+        for day in (MON, TUE, WED, THU):
+            self.write_hours(self.ann, day, 8)
+            self.write_hours(self.bob, day, 8)
+        self.write_hours(self.bob, FRI, 8)
+        missing = lambda who: self.team_row(self.admin, who)["missing"]  # noqa: E731
+        self.assertTrue(missing(self.ann))
+        self.assertFalse(missing(self.bob))
+        with freeze_time("2030-01-10 09:00:00"):
+            self.assertFalse(missing(self.ann))
+        self.ann.resource_calendar_id = False
+        self.assertFalse(missing(self.ann))
+        self.approve(self.admin, self.eve)
+        self.assertTrue(missing(self.eve))
+        self.write_hours(self.eve, MON, 1)
+        self.approve(self.admin, self.eve)
+        self.assertFalse(missing(self.eve))  # approved is good as it is

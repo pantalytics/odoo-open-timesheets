@@ -53,6 +53,7 @@ class TimesheetWeek(models.AbstractModel):
             **week,
             "employee": {"id": employee.id, "name": employee.name},
             "is_own": is_own,
+            "most": MAX_HOURS * unit["factor"],
             "unit": unit["name"],
             "days": [
                 {
@@ -239,7 +240,9 @@ class TimesheetWeek(models.AbstractModel):
 
     @api.model
     def _get_state(self, lines, closed, days):
-        waiting = lines.filtered(lambda line: line.pan_approval_state == "open")
+        waiting = self._has_hours(
+            lines.filtered(lambda line: line.pan_approval_state == "open")
+        )
         if closed.issuperset(days):
             return "approved"
         if closed and not waiting:
@@ -257,14 +260,20 @@ class TimesheetWeek(models.AbstractModel):
         )
 
     @api.model
+    def _has_hours(self, lines):
+        """Entries of 0 hours, as Odoo makes for its own projects, are no work: they go along with the rest."""
+        return any(abs(line.unit_amount) > 0.0001 for line in lines)
+
+    @api.model
     def _get_waiting(self, lines):
         waiting = self._get_open(lines)
-        return {"waiting": bool(waiting), "seen": fingerprint(waiting)}
+        return {"waiting": self._has_hours(waiting), "seen": fingerprint(waiting)}
 
     @api.model
     def _get_rows(self, employee, lines, first, unit, suggest):
         rows = {}
         locked = self._get_locked(lines)
+        reasons = lines._pan_get_lock_reasons()
         by_cell = defaultdict(lines.browse)
         for line in lines:
             by_cell[(line.project_id, line.task_id, line.date)] |= line
@@ -281,6 +290,7 @@ class TimesheetWeek(models.AbstractModel):
                         "value": line.unit_amount * unit["factor"],
                         "name": "" if line.name == "/" else line.name or "",
                         "locked": line in locked,
+                        "reason": reasons.get(line.id, ""),
                         "state": line.pan_approval_state,
                     }
                     for line in entries

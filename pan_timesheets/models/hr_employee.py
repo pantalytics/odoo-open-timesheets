@@ -17,12 +17,11 @@ class HrEmployee(models.Model):
         "Timesheet Approver",
         domain=lambda self: [
             ("share", "=", False),
-            ("all_group_ids", "in", self.env.ref(APPROVER).ids),
             ("company_ids", "in", self.env.companies.ids),
         ],
         tracking=True,
-        help="Only users with the right User: all timesheets can be chosen. Without an approver the manager approves, "
-        "when that user has this right. Otherwise the Timesheets Administrators do.",
+        help="Needs the right User: all timesheets. Without an approver the manager approves, when that user has this "
+        "right. Otherwise the Timesheets Administrators do.",
     )
 
     @api.constrains("pan_timesheet_approver_id")

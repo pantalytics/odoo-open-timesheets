@@ -2,9 +2,7 @@
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import { Component, onWillUnmount, useEffect, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { Dialog } from "@web/core/dialog/dialog";
-import { _t } from "@web/core/l10n/translation";
 import { RecordSelector } from "@web/core/record_selectors/record_selector";
 import { useService } from "@web/core/utils/hooks";
 import { formatClock } from "../format";
@@ -31,12 +29,15 @@ export class TimerForm extends Component {
 
     setup() {
         this.timer = useService("pan_timer");
-        this.dialog = useService("dialog");
         this.timerState = useState(this.timer.state);
         this.clock = useClock(this.timer);
         this.state = useState({ projectId: false, taskId: false, name: "" });
         useEffect(
             (timer) => {
+                if (this.isDirty && timer && timer.id === this.shown) {
+                    return; // an answer about what was there before
+                }
+                this.shown = timer && timer.id;
                 this.state.projectId = timer ? timer.project && timer.project.id : false;
                 this.state.taskId = timer ? timer.task && timer.task.id : false;
                 this.state.name = timer ? timer.name : "";
@@ -53,28 +54,45 @@ export class TimerForm extends Component {
     setProject(projectId) {
         this.state.projectId = projectId;
         this.state.taskId = false;
+        this.touch();
         return this.save();
     }
 
     setTask(taskId) {
         this.state.taskId = taskId;
+        this.touch();
         return this.save();
+    }
+
+    touch() {
+        this.isDirty = {};
     }
 
     async save() {
         if (this.timerState.timer) {
             const { projectId, taskId, name } = this.state;
-            await this.timer.update(projectId, taskId, name);
+            const dirty = this.isDirty;
+            this.isSaving = true;
+            try {
+                await this.timer.update(projectId, taskId, name);
+                this.isDirty = this.isDirty === dirty ? false : this.isDirty;
+            } finally {
+                this.isSaving = false;
+            }
         }
     }
 
     async start() {
         const { projectId, taskId, name } = this.state;
         await this.timer.start(projectId, taskId, name);
+        this.isDirty = false;
         this.props.close();
     }
 
     async stop() {
+        if (this.isDirty && !this.isSaving) {
+            await this.save(); // it was not saved the first time
+        }
         const result = await this.timer.stop();
         if (!result.timer || result.ask || result.closed) {
             this.props.close();
@@ -82,15 +100,8 @@ export class TimerForm extends Component {
     }
 
     discard() {
-        const seconds = this.timer.getSeconds();
         this.props.close();
-        this.dialog.add(ConfirmationDialog, {
-            title: _t("Discard Timer"),
-            body: _t("The time is not saved: %s", formatClock(seconds)),
-            confirmLabel: _t("Discard"),
-            confirm: () => this.timer.discard(),
-            cancel: () => {},
-        });
+        this.timer.discard();
     }
 }
 

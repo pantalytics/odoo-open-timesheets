@@ -158,17 +158,40 @@ class TestWeek(TimesheetCase):
         Week = self.week(self.ann)
         args = (self.ann.id, "2030-01-14")
         undo = Week.copy_last_week(*args)["undo"]
-        self.assertEqual(len(undo["ids"]), 2)
+        self.assertEqual(len(undo), 2)
         with self.assertRaises(AccessError):
-            self.week(self.bob).undo_copy(*args, undo["ids"], undo["seen"])
-        result = Week.undo_copy(*args, undo["ids"], undo["seen"])
-        self.assertFalse(result["changed"])
+            self.week(self.bob).undo_copy(*args, undo)
+        self.assertEqual(Week.undo_copy(*args, undo)["kept"], 0)
         self.assertEqual(self.hours(self.ann, "2030-01-14"), [])
         self.assertEqual(self.hours(self.ann, "2030-01-16"), [1])
+
+    def test_undo_copy_after_a_change(self):
+        """W27: what somebody changed since stays and is counted, the others go; so do other hours, whatever is asked."""
+        self.write_hours(self.ann, MON, 8)
+        self.write_hours(self.ann, TUE, 6)
+        self.write_hours(self.ann, WED, 5)
+        Week = self.week(self.ann)
+        args = (self.ann.id, "2030-01-14")
         undo = Week.copy_last_week(*args)["undo"]
         self.save(self.ann, self.ann, "2030-01-14", 3)
-        self.assertTrue(Week.undo_copy(*args, undo["ids"], undo["seen"])["changed"])
-        self.assertEqual(self.hours(self.ann, "2030-01-15"), [6])
+        self.Line.browse(undo[2][0]).unlink()
+        mine = self.write_hours(self.ann, "2030-01-17", 2)
+        result = Week.undo_copy(*args, [*undo, [mine.id, "x"]])
+        self.assertEqual(result["kept"], 2)
+        self.assertEqual(self.hours(self.ann, "2030-01-14"), [3])
+        self.assertEqual(self.hours(self.ann, "2030-01-15"), [])
+        self.assertEqual(self.hours(self.ann, "2030-01-17"), [2])
+
+    def test_lock_reason(self):
+        """W28: the screen says what locks an entry."""
+        self.write_hours(self.ann, MON, 8)
+        self.approve(self.boss, self.ann)
+        self.write_hours(self.ann, "2030-01-15", 1)
+        reasons = []
+        for day in (MON, "2030-01-15"):
+            week = self.week(self.ann).get_week(self.ann.id, str(day))
+            reasons.append(week["rows"][0]["cells"][str(day)]["lines"][0]["reason"])
+        self.assertEqual(reasons, ["Approved", ""])
 
     def test_copy_flexible(self):
         """W26: with flexible hours only a whole day off is skipped, not the days after the week is full."""

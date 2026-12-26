@@ -4,6 +4,12 @@ import { Component, useRef, useState } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { formatValue } from "../format";
 
+/** Why what was typed is not saved. */
+export function draftReason(draft) {
+    const { status, reason } = draft || {};
+    return { wrong: reason, failed: _t("Not Saved") }[status] || "";
+}
+
 /** One day of one line: a field to type in, or the total of what cannot be typed over. */
 export class Cell extends Component {
     static template = "pan_timesheets.Cell";
@@ -52,12 +58,7 @@ export class Cell extends Component {
     }
 
     get title() {
-        if (this.status === "wrong") {
-            return this.props.unit === "days"
-                ? _t("Type days as 1 or 0.5")
-                : _t("Type hours as 7:30 or 7.5");
-        }
-        return this.status === "failed" ? _t("Not Saved") : "";
+        return this.state.text === null ? draftReason(this.props.draft) : "";
     }
 
     get names() {
@@ -65,6 +66,15 @@ export class Cell extends Component {
             .map((line) => line.name)
             .filter(Boolean)
             .join("\n");
+    }
+
+    /** What locks these hours: Approved, or Invoiced. */
+    get lock() {
+        return [...new Set(this.lines.map((line) => line.reason).filter(Boolean))].join(", ");
+    }
+
+    get hint() {
+        return [this.lock, this.names].filter(Boolean).join("\n");
     }
 
     get icon() {

@@ -170,6 +170,14 @@ class AccountAnalyticLine(models.Model):
         """Those of these approved hours that something counts on, such as an invoice: they are not opened again."""
         return self.browse()
 
+    def _pan_get_lock_reasons(self):
+        """Why these cannot be changed, in a word for the screen: ``{id: word}``."""
+        return {
+            line.id: self.env._("Approved")
+            for line in self
+            if line.pan_approval_state == "approved"
+        }
+
     def _pan_check_reopen(self):
         """Raise when any of these approved hours was used."""
         if self._pan_get_used():

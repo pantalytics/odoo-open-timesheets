@@ -165,6 +165,7 @@ class TimesheetReminder(models.Model):
                 ("employee_id.active", "in", [True, False]),
                 ("project_id", "!=", False),
                 ("pan_approval_state", "=", "open"),
+                ("unit_amount", "!=", 0),
                 ("date", ">=", first),
                 ("date", "<=", last),
             ],

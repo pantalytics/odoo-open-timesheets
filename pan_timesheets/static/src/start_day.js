@@ -1,12 +1,14 @@
 // Copyright 2026 Pantalytics B.V.
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import { browser } from "@web/core/browser/browser";
-import { router } from "@web/core/browser/router";
+import { router, routerBus } from "@web/core/browser/router";
 import { user } from "@web/core/user";
 
-// The day in the link of a mail, or of the page that is reloaded: for the first screen only.
+// The day in the link of a mail, or of the page that is reloaded: for the first screen after that only.
 const link = new URL(browser.location.href).searchParams;
 let day = link.get("day");
+// Back and Forward start the page again, on the week that was left. A menu starts on this week.
+routerBus.addEventListener("ROUTE_CHANGE", () => (day = router.current.day));
 
 /** The company a mail is about comes first, before anything is asked from the server. */
 export function useCompany(id) {
@@ -23,7 +25,7 @@ if (link.has("company")) {
 }
 
 export function takeStartDay() {
-    const start = /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? day : false;
+    const start = /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? String(day) : false;
     day = null;
     return start;
 }

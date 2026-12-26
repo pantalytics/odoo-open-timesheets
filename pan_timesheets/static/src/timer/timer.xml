@@ -4,6 +4,7 @@
 <templates xml:space="preserve">
     <t t-name="pan_timesheets.LongTimerDialog">
         <Dialog title.translate="How long did you work?" size="'sm'">
+            <div t-if="props.place" class="pan_timer_place fw-bold text-break" t-esc="props.place" />
             <p>The timer ran for <b t-esc="ran" />.</p>
             <label class="form-label" for="pan_long_timer">Hours on <t t-esc="day" /></label>
             <input
@@ -20,12 +21,17 @@
             <t t-set-slot="footer">
                 <button class="btn btn-primary" t-on-click="confirm">Save</button>
                 <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+                <button class="pan_long_discard btn btn-secondary ms-auto" t-on-click="discard">Discard Timer</button>
             </t>
         </Dialog>
     </t>
 
     <t t-name="pan_timesheets.ClosedDayDialog">
         <Dialog title.translate="Which day?" size="'sm'">
+            <div class="pan_timer_place d-flex gap-2 mb-2">
+                <span class="fw-bold text-break" t-esc="props.place" />
+                <span class="ms-auto" t-esc="hours" />
+            </div>
             <p>Your hours on <t t-esc="approved" /> are approved.</p>
             <label class="form-label">Day</label>
             <DateTimeInput type="'date'" value="state.day" onChange="(day) => (this.state.day = day)" />
@@ -87,6 +93,7 @@
                 placeholder="Description"
                 aria-label="Description"
                 t-model="state.name"
+                t-on-input="touch"
                 t-on-change="save"
             />
             <div class="d-flex gap-2 mt-1">

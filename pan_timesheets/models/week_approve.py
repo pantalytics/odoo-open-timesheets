@@ -39,6 +39,8 @@ class TimesheetWeek(models.AbstractModel):
             "first": str(first),
             "last": str(last),
             "today": str(fields.Date.context_today(self)),
+            # Who has no approver gets one there.
+            "can_open_employee": self.env["hr.employee"].has_access("read"),
             "people": sorted(people, key=lambda person: (person["name"] or "").lower()),
         }
 
@@ -52,6 +54,7 @@ class TimesheetWeek(models.AbstractModel):
             employees, first, last
         )
         days = days_between(first, last)
+        today = fields.Date.context_today(self)
         unit = employees.company_id._pan_unit()
         people = []
         for employee in employees:
@@ -59,10 +62,19 @@ class TimesheetWeek(models.AbstractModel):
             if not entries and not employee.active:
                 continue
             expected = contract[employee.id]
+            state = self._get_state(entries, closed[employee.id], days)
+            until_now = sum(
+                entries.filtered(lambda line: line.date <= today).mapped("unit_amount")
+            )
+            asked = sum(
+                hours for day, hours in (expected or {}).items() if day <= today
+            )
             people.append(
                 {
                     "id": employee.id,
                     "name": employee.name,
+                    # What was approved is good as it is.
+                    "missing": state != "approved" and asked - until_now > 0.01,
                     "has_approver": bool(employee._pan_get_approver()),
                     "first": str(first),
                     "last": str(last),
@@ -73,7 +85,7 @@ class TimesheetWeek(models.AbstractModel):
                     else sum(expected.values()) * unit["factor"],
                     "open": sum(self._get_open(entries).mapped("unit_amount"))
                     * unit["factor"],
-                    "state": self._get_state(entries, closed[employee.id], days),
+                    "state": state,
                     **self._get_waiting(entries),
                 }
             )
@@ -111,7 +123,7 @@ class TimesheetWeek(models.AbstractModel):
             )
             if fingerprint(waiting) != by_id[employee.id]["seen"]:
                 changed.append(employee.name)
-            elif waiting:
+            elif self._has_hours(waiting):
                 waiting.sudo(False)._pan_approve()
                 self.env["pan.timesheet.approval"]._close(employee, first, last)
                 approved += 1

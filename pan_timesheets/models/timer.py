@@ -201,18 +201,28 @@ class TimesheetTimer(models.Model):
         return self._get_employee(project.id, task.id)
 
     def _get_closed(self):
-        """False, or the approved day this timer is of, with the next one that is open."""
+        """False, or the approved day this timer is of, its hours, and the nearest open day until today: a day that is
+        still to come is only for the user to choose."""
         self.ensure_one()
         day = self._get_day()
         employee = self._get_worker(*self._get_place())
-        last = day + timedelta(days=62)
+        first = day - timedelta(days=62)
+        today = max(day, fields.Date.context_today(self))
         closed = self.env["pan.timesheet.approval"]._get_closed_days(
-            employee, day, last
+            employee, first, today
         )[employee.id]
         if day not in closed:
             return False
-        following = next((d for d in days_between(day, last) if d not in closed), day)
-        return {"day": str(day), "next": str(following)}
+        nearest = min(
+            (d for d in days_between(first, today) if d not in closed),
+            key=lambda d: abs(d - day),
+            default=None,
+        )
+        return {
+            "day": str(day),
+            "nearest": nearest and str(nearest),
+            "hours": self._get_hours(),
+        }
 
     def _raise_closed(self, day):
         raise UserError(

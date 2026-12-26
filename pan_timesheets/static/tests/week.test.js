@@ -6,8 +6,12 @@ import { advanceTime, animationFrame, Deferred, mockDate } from "@odoo/hoot-mock
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import {
     contains,
+    defineActions,
+    defineModels,
+    fields,
     getMockEnv,
     getService,
+    models,
     mountWithCleanup,
     onRpc,
     patchWithCleanup,
@@ -18,6 +22,19 @@ import { session } from "@web/session";
 import { WebClient } from "@web/webclient/webclient";
 
 defineMailModels();
+
+// What the fields of the timer choose from.
+class Project extends models.Model {
+    _name = "project.project";
+    name = fields.Char();
+    _records = [{ id: 1, name: "Website" }];
+}
+class Task extends models.Model {
+    _name = "project.task";
+    name = fields.Char();
+    _records = [{ id: 11, name: "Design" }];
+}
+defineModels([Project, Task]);
 
 const DAYS = ["07", "08", "09", "10", "11", "12", "13"].map((day) => `2030-01-${day}`);
 const PROJECT = { id: 1, name: "Website" };
@@ -41,7 +58,7 @@ function getWeek() {
                 cells[date] = {
                     value,
                     seen: seen(lines),
-                    lines: lines.map((line) => ({ locked: false, state: "open", ...line })),
+                    lines: lines.map((line) => ({ locked: false, reason: "", state: "open", ...line })),
                 };
             }
         }
@@ -55,6 +72,7 @@ function getWeek() {
         next: "2030-01-14",
         employee: { id: 5, name: "Ann" },
         is_own: true,
+        most: 24,
         unit: "hours",
         days: DAYS.map((date, index) => ({ date, expected: index < 5 ? 8 : 0, closed: closed.includes(date) })),
         rows,
@@ -316,12 +334,12 @@ test.tags("desktop");
 test("Copy Last Week says how many, and Undo", async () => {
     onRpc("pan.timesheet.week", "copy_last_week", () => {
         entries.push({ id: 9, task: 11, date: DAYS[3], value: 4, name: "" });
-        return { copied: 1, undo: { ids: [9], seen: "x" }, week: getWeek() };
+        return { copied: 1, undo: [[9, "x"]], week: getWeek() };
     });
     onRpc("pan.timesheet.week", "undo_copy", ({ args }) => {
         expect.step(args);
         entries = entries.filter((line) => line.id !== 9);
-        return { changed: false, week: getWeek() };
+        return { kept: 0, week: getWeek() };
     });
     await open();
     await contains(".pan_copy").click();
@@ -329,9 +347,68 @@ test("Copy Last Week says how many, and Undo", async () => {
     expect(".pan_grand_total").toHaveText("15:00");
     await contains(".o_notification_buttons button").click();
     await animationFrame();
-    expect.verifySteps([[5, DAYS[0], [9], "x"]]);
+    expect.verifySteps([[5, DAYS[0], [[9, "x"]]]]);
     expect(".pan_grand_total").toHaveText("11:00");
     expect(".o_notification").toHaveCount(0);
+});
+
+test.tags("desktop");
+test("Undo stays when a second copy found nothing, and says how many entries were kept", async () => {
+    let copied = 2;
+    onRpc("pan.timesheet.week", "copy_last_week", () => {
+        const answer = { copied, undo: copied ? [[9, "x"], [10, "y"]] : [], week: getWeek() };
+        copied = 0;
+        return answer;
+    });
+    onRpc("pan.timesheet.week", "undo_copy", () => ({ kept: 1, week: getWeek() }));
+    await open();
+    await contains(".pan_copy").click();
+    await contains(".pan_copy").click();
+    await animationFrame();
+    expect(queryAllTexts(".o_notification_content").sort()).toEqual([
+        "Entries copied: 2",
+        "There was nothing to copy.",
+    ]);
+    await contains(".o_notification_buttons button").click();
+    await animationFrame();
+    expect(queryAllTexts(".o_notification_content").sort()).toEqual([
+        "Entries kept, they were changed: 1",
+        "There was nothing to copy.",
+    ]);
+});
+
+test.tags("desktop");
+test("more hours than a day has stay in the cell, as abc does", async () => {
+    await open();
+    await type(1, 2, "25");
+    await animationFrame();
+    expect(saves).toEqual([]);
+    expect(field(1, 2)).toHaveValue("25");
+    expect(field(1, 2)).toHaveClass("pan_cell_wrong");
+    expect(field(1, 2)).toHaveAttribute("title", "At most 24:00 a day");
+});
+
+test.tags("desktop");
+test("a lock says why, also in the list that a tap opens", async () => {
+    Object.assign(entries[0], { locked: true, reason: "Invoiced" });
+    await open();
+    expect("button" + field(1, 0)).toHaveAttribute("title", "Invoiced");
+    await contains(field(1, 0)).click();
+    expect(".pan_entry_reason").toHaveText("Invoiced");
+});
+
+test.tags("mobile");
+test("a phone says what is wrong, and on which day", async () => {
+    await open();
+    await contains(".pan_day_tab:eq(3)").click();
+    await type(1, 0, "abc");
+    await animationFrame();
+    expect(".pan_card:eq(1) .pan_card_reason").toHaveText("Type hours as 7:30 or 7.5");
+    expect(".pan_card_reason").toHaveCount(1);
+    await contains(".pan_day_tab:eq(0)").click();
+    expect(".pan_card_reason").toHaveCount(0);
+    expect(".pan_day_tab .pan_tab_unsaved").toHaveCount(1);
+    expect(".pan_day_tab:eq(3)").toHaveAttribute("aria-label", "Thursday 10 January, Not Saved");
 });
 
 test.tags("desktop");
@@ -443,6 +520,7 @@ test("the timer: starts, counts, asks after a long time and stops", async () => 
     expect.verifySteps(["stop 7"]);
     expect(".modal-title").toHaveText("How long did you work?");
     expect(".modal .form-label").toHaveText("Hours on Tuesday 8 January");
+    expect(".modal .pan_timer_place").toHaveText("Website / Design");
     await contains(".modal input").edit("25", { confirm: false });
     await contains(".modal-footer .btn-primary").click();
     expect.verifySteps([]);
@@ -455,26 +533,106 @@ test("the timer: starts, counts, asks after a long time and stops", async () => 
 });
 
 test.tags("desktop");
-test("the timer: another day when its own was approved meanwhile, and no start on an approved day", async () => {
+test("the timer: Discard after a long time asks first", async () => {
+    const running = { id: 7, project: PROJECT, task: DESIGN, name: "", seconds: 50000, day: DAYS[1] };
+    patchWithCleanup(session, { pan_timer: running });
+    onRpc("pan.timesheet.timer", "get_timer", () => running);
+    onRpc("pan.timesheet.timer", "stop_timer", () => ({ timer: running, ask: true }));
+    onRpc("pan.timesheet.timer", "discard_timer", ({ args }) => {
+        expect.step(args);
+        return { timer: false };
+    });
+    await open();
+    await contains(".pan_row_timing").click();
+    await contains(".pan_long_discard").click();
+    expect(".modal").toHaveCount(2);
+    await contains(".modal:last .modal-footer button:contains(Cancel)").click();
+    expect(".modal-title").toHaveText("How long did you work?");
+    expect.verifySteps([]);
+    await contains(".pan_long_discard").click();
+    await contains(".modal:last .modal-footer .btn-primary").click();
+    await animationFrame();
+    expect.verifySteps([[7]]);
+    expect(".modal").toHaveCount(0);
+});
+
+/** Stop a timer on a day that was approved, with this day as the nearest open one. */
+async function stopOnClosedDay(nearest) {
     const running = { id: 7, project: PROJECT, task: DESIGN, name: "", seconds: 60, day: DAYS[2] };
     patchWithCleanup(session, { pan_timer: running });
+    defineActions([
+        {
+            id: 99,
+            xml_id: "pan_timesheets.action_week",
+            type: "ir.actions.client",
+            tag: "pan_timesheets.week",
+        },
+    ]);
     closed = [DAYS[2]];
     onRpc("pan.timesheet.timer", "get_timer", () => running);
     onRpc("pan.timesheet.timer", "stop_timer", ({ args }) => {
         expect.step(args);
         const answer = { timer: running, changed: false, ask: false, closed: false };
         return args.length === 1
-            ? { ...answer, closed: { day: DAYS[2], next: DAYS[3] } }
+            ? { ...answer, closed: { day: DAYS[2], nearest, hours: 1.25 } }
             : { ...answer, timer: false };
     });
     await open();
     expect(".pan_row_timer").toHaveCount(1);
+    onRpc("pan.timesheet.week", "get_week", ({ args }) => {
+        expect.step(`week ${args[1]}`);
+        return getWeek();
+    });
     await contains(".pan_row_timing").click();
     expect(".modal-body p").toHaveText("Your hours on Wednesday 9 January are approved.");
+    expect(".modal .pan_timer_place").toHaveText("Website / Design\n1:15");
+}
+
+test.tags("desktop");
+test("the timer: another day when its own was approved meanwhile, and its week after that", async () => {
+    await stopOnClosedDay(DAYS[1]);
     await contains(".modal-footer .btn-primary").click();
     await animationFrame();
-    expect.verifySteps([[7], [7, null, DAYS[3]]]);
+    await animationFrame();
+    expect.verifySteps([[7], [7, 1.25, DAYS[1]], `week ${DAYS[0]}`, `week ${DAYS[1]}`]);
     expect(".pan_row_timer").toHaveCount(0);
+});
+
+test.tags("desktop");
+test("the timer: no day is chosen when none is open", async () => {
+    await stopOnClosedDay(null);
+    expect(".modal-footer .btn-primary").not.toBeEnabled();
+    expect.verifySteps([[7]]);
+});
+
+test.tags("desktop");
+test("the timer: Stop waits until the description is saved", async () => {
+    let running = { id: 7, project: PROJECT, task: DESIGN, name: "", seconds: 60, day: DAYS[2] };
+    patchWithCleanup(session, { pan_timer: running });
+    const answer = new Deferred();
+    onRpc("pan.timesheet.timer", "get_timer", () => running);
+    onRpc("pan.timesheet.timer", "update_timer", async ({ args }) => {
+        await answer;
+        running = { ...running, name: args[3] };
+        expect.step(`saved ${args[3]}`);
+        return { timer: running };
+    });
+    onRpc("pan.timesheet.timer", "stop_timer", () => {
+        expect.step(`stop ${running.name}`);
+        return { timer: false };
+    });
+    await open();
+    await contains(".pan_timer_toggle").click();
+    await contains("input[placeholder='Description']").edit("Sketch", { confirm: false });
+    await contains(".pan_timer_stop").click();
+    await animationFrame();
+    expect.verifySteps([]);
+    answer.resolve();
+    await animationFrame();
+    await animationFrame();
+    await animationFrame();
+    expect.verifySteps(["saved Sketch", "stop Sketch"]);
+    expect(".o_notification").toHaveCount(0);
 });
 
 test.tags("mobile");
