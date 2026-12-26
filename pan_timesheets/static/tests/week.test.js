@@ -11,6 +11,7 @@ import {
     fields,
     getMockEnv,
     getService,
+    makeServerError,
     models,
     mountWithCleanup,
     onRpc,
@@ -42,7 +43,7 @@ const DESIGN = { id: 11, name: "Design" };
 const BUILD = { id: 12, name: "Build" };
 
 // The server's side: the entries, and the week as it makes it from them.
-let entries, saves, wait, closed, nextId, onlyUsed, locked;
+let entries, saves, wait, closed, nextId, onlyUsed, locked, extra;
 
 function seen(lines) {
     return lines.length ? JSON.stringify(lines.map((l) => [l.id, l.value, l.name])) : "empty";
@@ -83,6 +84,7 @@ function getWeek() {
         approvals: closed.length ? [{ name: "Boss", on: "2030-01-08 10:00:00" }] : [],
         waiting: false,
         seen: "",
+        ...extra,
     };
 }
 
@@ -93,7 +95,7 @@ beforeEach(() => {
         { id: 2, task: 12, date: DAYS[1], value: 2, name: "Sketch" },
         { id: 3, task: 12, date: DAYS[1], value: 1, name: "" },
     ];
-    [saves, wait, closed, nextId, onlyUsed, locked] = [[], null, [], 10, false, []];
+    [saves, wait, closed, nextId, onlyUsed, locked, extra] = [[], null, [], 10, false, [], {}];
     patchWithCleanup(session, { pan_timer: false });
     onRpc("pan.timesheet.week", "get_week", () => getWeek());
     onRpc("pan.timesheet.week", "save_cell", async ({ args }) => {
@@ -377,6 +379,147 @@ test("Undo stays when a second copy found nothing, and says how many entries wer
     ]);
 });
 
+const goAway = () =>
+    getService("action").doAction({ type: "ir.actions.client", tag: "pan_timesheets.week" });
+
+test.tags("desktop");
+test("Back asks before what was typed in the list of entries is lost", async () => {
+    await open();
+    await contains(field(0, 1)).click();
+    await contains(".pan_entry_value:first").edit("2:15", { confirm: false });
+    goAway();
+    await animationFrame();
+    await animationFrame();
+    expect(".modal-title:last").toHaveText("Not Saved");
+    expect(".modal-body:last").toHaveText("Website / Build, Tuesday 8 January: 2:15 Sketch, 1:00");
+    await contains(".modal-footer button:contains(Stay)").click();
+    expect(".modal").toHaveCount(1);
+    expect(".pan_entry_value:first").toHaveValue("2:15");
+    goAway();
+    await animationFrame();
+    await animationFrame();
+    await contains(".modal:last .btn-danger").click();
+    await animationFrame();
+    expect(".modal").toHaveCount(0);
+    expect(saves).toEqual([]);
+    // Nothing was typed: nothing to ask.
+    await contains(field(0, 1)).click();
+    await goAway();
+    await animationFrame();
+    expect(".modal").toHaveCount(0);
+});
+
+test.tags("desktop");
+test("a wide screen says what is wrong too, and the icon goes to that field", async () => {
+    await open();
+    await type(1, 2, "abc");
+    await type(1, 4, "25");
+    await animationFrame();
+    expect(queryAllTexts(".pan_row_reason")).toEqual([
+        "Wed 9: Type hours as 7:30 or 7.5",
+        "Fri 11: At most 24:00 a day",
+    ]);
+    await contains(`.pan_cell:has(${field(1, 2)}) .pan_cell_more`, { visible: false }).click();
+    await animationFrame();
+    expect(field(1, 2)).toBeFocused();
+    expect(".modal").toHaveCount(0);
+});
+
+test.tags("desktop");
+test("Copy Last Week says what was not copied and why", async () => {
+    const answers = [
+        { copied: 9, skipped: { no_working_day: 2 }, undo: [[9, "x"]] },
+        { copied: 0, skipped: { taken: 9, approved: 1, not_in_use: 3 }, undo: [] },
+    ];
+    onRpc("pan.timesheet.week", "copy_last_week", () => ({ ...answers.shift(), week: getWeek() }));
+    await open();
+    await contains(".pan_copy").click();
+    await contains(".pan_copy").click();
+    await animationFrame();
+    expect(queryAllTexts(".o_notification_content").sort()).toEqual([
+        "Entries copied: 0. Not copied, the day has hours: 9. Not copied, the day is approved: 1. Not copied, project or task not in use: 3",
+        "Entries copied: 9. Not copied, no working day: 2",
+    ]);
+});
+
+test.tags("desktop");
+test("Reopen says which hours stay approved", async () => {
+    extra = { can_reopen: true };
+    const answers = [
+        { opened: false, kept: 2 },
+        { opened: true, kept: 1 },
+    ];
+    onRpc("pan.timesheet.week", "reopen_week", () => answers.shift());
+    await open();
+    await contains(".pan_reopen").click();
+    await contains(".pan_reopen").click();
+    await animationFrame();
+    expect(queryAllTexts(".o_notification_content").sort()).toEqual([
+        "Entries that are invoiced and stay approved: 1",
+        "These hours are invoiced and stay approved.",
+    ]);
+});
+
+test.tags("desktop");
+test("approved while somebody types: said once", async () => {
+    await open();
+    wait = new Deferred();
+    await type(1, 0, "7");
+    await type(1, 2, "3");
+    await type(1, 3, "4");
+    onRpc("pan.timesheet.week", "save_cell", () => {
+        throw makeServerError({ message: "The hours are approved." });
+    });
+    closed = [...DAYS];
+    entries[0] = { ...entries[0], value: 8, state: "approved", locked: true };
+    wait.resolve();
+    for (let i = 0; i < 6; i++) {
+        await animationFrame();
+    }
+    expect(".o_notification").toHaveCount(1);
+    expect(".o_notification_content").toHaveText("These hours are approved now, and were not changed.");
+    expect(".modal").toHaveCount(0);
+    expect(".pan_cell_wrong").toHaveCount(0);
+});
+
+test.tags("mobile");
+test("the day that was chosen is the one a phone shows", async () => {
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction(
+        { type: "ir.actions.client", tag: "pan_timesheets.week" },
+        { additionalContext: { pan_day: DAYS[4] } }
+    );
+    await animationFrame();
+    expect(".pan_day_tab.active").toHaveText(/11/);
+});
+
+test.tags("desktop");
+test("two clicks on Start are one", async () => {
+    const running = { id: 7, project: PROJECT, task: DESIGN, name: "", seconds: 0, day: "2030-01-09" };
+    const answer = new Deferred();
+    onRpc("pan.timesheet.timer", "start_timer", async () => {
+        expect.step("start");
+        await answer;
+        return { timer: running, changed: false, ask: false };
+    });
+    onRpc("pan.timesheet.timer", "stop_timer", () => {
+        expect.step("stop");
+        return { timer: false, changed: false, ask: false };
+    });
+    await open();
+    const button = queryOne(".pan_week_row:eq(1) .pan_row_timer");
+    const click = (detail) => button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+    click(1);
+    click(1); // a finger, of which the browser counts no clicks
+    answer.resolve();
+    await animationFrame();
+    await animationFrame();
+    click(2); // when the answer was faster than the second click
+    await animationFrame();
+    expect.verifySteps(["start"]);
+    expect(".o_notification").toHaveCount(0);
+});
+
 test.tags("desktop");
 test("more hours than a day has stay in the cell, as abc does", async () => {
     await open();
@@ -403,10 +546,10 @@ test("a phone says what is wrong, and on which day", async () => {
     await contains(".pan_day_tab:eq(3)").click();
     await type(1, 0, "abc");
     await animationFrame();
-    expect(".pan_card:eq(1) .pan_card_reason").toHaveText("Type hours as 7:30 or 7.5");
-    expect(".pan_card_reason").toHaveCount(1);
+    expect(".pan_card:eq(1) .pan_row_reason").toHaveText("Type hours as 7:30 or 7.5");
+    expect(".pan_row_reason").toHaveCount(1);
     await contains(".pan_day_tab:eq(0)").click();
-    expect(".pan_card_reason").toHaveCount(0);
+    expect(".pan_row_reason").toHaveCount(0);
     expect(".pan_day_tab .pan_tab_unsaved").toHaveCount(1);
     expect(".pan_day_tab:eq(3)").toHaveAttribute("aria-label", "Thursday 10 January, Not Saved");
 });
@@ -434,6 +577,12 @@ test("the list of entries: Enter saves, a correction stays, a description needs 
     await animationFrame();
     expect(saves).toEqual([]);
     expect(".pan_entry:eq(2) .pan_entry_value").toHaveClass("is-invalid");
+    expect(".pan_entry:eq(2) .pan_entry_wrong").toHaveText("Type hours as 7:30 or 7.5");
+    expect(".pan_entry_wrong").toHaveCount(1);
+    await contains(".pan_entry:eq(2) .pan_entry_value").edit("25", { confirm: false });
+    await press("Enter");
+    await animationFrame();
+    expect(".pan_entry_wrong").toHaveText("At most 24:00 a day");
     await contains(".pan_entry:eq(2) .pan_entry_value").edit("0:45", { confirm: false });
     await press("Enter");
     await animationFrame();
@@ -524,6 +673,7 @@ test("the timer: starts, counts, asks after a long time and stops", async () => 
     await contains(".modal input").edit("25", { confirm: false });
     await contains(".modal-footer .btn-primary").click();
     expect.verifySteps([]);
+    expect(".pan_long_wrong").toHaveText("At most 24:00 a day");
     await contains(".modal input").edit("6:30", { confirm: false });
     await contains(".modal-footer .btn-primary").click();
     expect.verifySteps(["stop 7,6.5"]);
@@ -591,6 +741,7 @@ async function stopOnClosedDay(nearest) {
 test.tags("desktop");
 test("the timer: another day when its own was approved meanwhile, and its week after that", async () => {
     await stopOnClosedDay(DAYS[1]);
+    expect(".pan_chosen_day").toHaveText("Tuesday 8 January");
     await contains(".modal-footer .btn-primary").click();
     await animationFrame();
     await animationFrame();

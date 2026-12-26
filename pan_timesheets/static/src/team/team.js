@@ -1,6 +1,6 @@
 // Copyright 2026 Pantalytics B.V.
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-import { Component, onMounted, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { Component, onWillStart, onWillUnmount, useEffect, useState } from "@odoo/owl";
 import { CheckBox } from "@web/core/checkbox/checkbox";
 import { serializeDate, deserializeDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
@@ -10,9 +10,10 @@ import { useSetupAction } from "@web/search/action_hook";
 import { Layout } from "@web/search/layout";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { formatPeriod, formatValue } from "../format";
-import { keepDay, takeStartDay } from "../start_day";
+import { keepStart, takeStart } from "../start_day";
 
 const MODEL = "pan.timesheet.week";
+const FILTERS = ["all", "waiting", "missing", "no_approver"];
 
 /** The week of everybody this user approves. */
 export class TimesheetTeam extends Component {
@@ -25,15 +26,29 @@ export class TimesheetTeam extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         // Back from the week of somebody, the list is as it was left.
-        const { day, filter = "all" } = this.props.state || {};
-        this.state = useState({ team: null, selected: {}, filter, search: "", isBusy: false });
-        useSetupAction({
-            getLocalState: () => ({ day: this.state.team.first, filter: this.state.filter }),
+        const start = takeStart();
+        const { day, filter, search } = this.props.state || start;
+        this.state = useState({
+            team: null,
+            selected: {},
+            filter: FILTERS.includes(filter) ? filter : "all",
+            search,
+            isBusy: false,
         });
-        onWillStart(() => this.load(day || takeStartDay()));
+        useSetupAction({ getLocalState: () => this.view });
+        onWillStart(() => this.load(day));
         this.closeChanged = () => {};
         onWillUnmount(() => this.closeChanged());
-        onMounted(() => keepDay(this.state.team.first));
+        useEffect(
+            () => keepStart(this.view),
+            () => Object.values(this.view)
+        );
+    }
+
+    /** What the screen shows: Back and a reload give the same. */
+    get view() {
+        const { team, filter, search } = this.state;
+        return { day: team.first, filter: filter === "all" ? "" : filter, search };
     }
 
     get period() {
@@ -104,7 +119,6 @@ export class TimesheetTeam extends Component {
             this.state.selected = {};
         }
         this.state.team = team;
-        keepDay(team.first);
     }
 
     goTo(day) {
@@ -124,10 +138,11 @@ export class TimesheetTeam extends Component {
                 res_model: "hr.employee",
                 res_id: person.id,
                 views: [[false, "form"]],
+                context: { form_view_ref: "pan_timesheets.hr_employee_form_approver" },
             });
         }
         return this.action.doAction("pan_timesheets.action_week", {
-            additionalContext: { active_id: person.id, pan_day: person.first },
+            additionalContext: { active_id: person.id, pan_week: person.first },
         });
     }
 

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 16:50+0000\n"
-"PO-Revision-Date: 2026-12-26 16:50+0000\n"
+"POT-Creation-Date: 2026-12-26 18:26+0000\n"
+"PO-Revision-Date: 2026-12-26 18:26+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -25,6 +25,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_timesheets/models/week.py:0
 msgid "%(task)s is not a task of %(project)s."
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/hr_employee.py:0
+msgid "%(user)s has no access to %(company)s, the company of %(employee)s."
 msgstr ""
 
 #. module: pan_timesheets
@@ -213,7 +219,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/week.js:0
+#: code:addons/pan_timesheets/static/src/format.js:0
 msgid "At most %s a day"
 msgstr ""
 
@@ -439,6 +445,12 @@ msgid "Entries kept, they were changed: %s"
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Entries that are invoiced and stay approved: %s"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_remind_approver_interval__months
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_remind_employee_interval__months
 msgid "Every month"
@@ -639,6 +651,30 @@ msgstr ""
 #: code:addons/pan_timesheets/static/src/week/week.js:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 msgid "Not Saved"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not copied, no working day: %s"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not copied, project or task not in use: %s"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not copied, the day has hours: %s"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not copied, the day is approved: %s"
 msgstr ""
 
 #. module: pan_timesheets
@@ -903,6 +939,18 @@ msgid "There was nothing to copy."
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "These hours are approved now, and were not changed."
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "These hours are invoiced and stay approved."
+msgstr ""
+
+#. module: pan_timesheets
 #. odoo-python
 #: code:addons/pan_timesheets/models/week.py:0
 msgid "These hours are not there any more."
@@ -967,6 +1015,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_timesheets/models/timer.py:0
 msgid "Timer from %s, never stopped"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
+msgid "Timer without a project"
 msgstr ""
 
 #. module: pan_timesheets
@@ -1092,13 +1146,13 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/week.js:0
+#: code:addons/pan_timesheets/static/src/format.js:0
 msgid "Type days as 1 or 0.5"
 msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/week.js:0
+#: code:addons/pan_timesheets/static/src/format.js:0
 msgid "Type hours as 7:30 or 7.5"
 msgstr ""
 

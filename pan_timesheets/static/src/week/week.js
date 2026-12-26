@@ -1,8 +1,15 @@
 // Copyright 2026 Pantalytics B.V.
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-import { Component, onMounted, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
+import {
+    Component,
+    onMounted,
+    onWillStart,
+    onWillUnmount,
+    status,
+    useRef,
+    useState,
+} from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { deserializeDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { ConnectionLostError } from "@web/core/network/rpc";
@@ -12,11 +19,12 @@ import { useBus, useService } from "@web/core/utils/hooks";
 import { useSetupAction } from "@web/search/action_hook";
 import { Layout } from "@web/search/layout";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
-import { formatPeriod, formatPlace, formatValue, parseValue, sum } from "../format";
-import { keepDay, takeStartDay } from "../start_day";
+import { formatPeriod, formatPlace, formatValue, parseValue, sum, wrongReason } from "../format";
+import { keepStart, takeStart } from "../start_day";
 import { Cell, draftReason } from "./cell";
 import { CellDialog } from "./cell_dialog";
 import { LineDialog } from "./line_dialog";
+import { NotSavedDialog } from "./not_saved_dialog";
 
 const MODEL = "pan.timesheet.week";
 const RETRY_AFTER = 5000;
@@ -55,15 +63,22 @@ export class TimesheetWeek extends Component {
         this.ownSeen = new Map();
         this.lastDraft = 0;
         this.closeUndo = () => {};
+        this.closeChanged = () => {};
+        // The dialog with the entries of a cell, as long as it is open.
+        this.entries = null;
         const context = this.props.action.context || {};
         this.employeeId = context.active_id || false;
-        onWillStart(() => this.load(takeStartDay() || context.pan_day));
+        // A day that somebody chose is the one to look at, on a phone too.
+        const { day } = takeStart();
+        onWillStart(() =>
+            this.load(day || context.pan_day || context.pan_week, !day && context.pan_day)
+        );
         onMounted(() => {
             // From the bottom of a long list to the top of a week.
             for (let el = this.root.el; el; el = el.parentElement) {
                 el.scrollTop = 0;
             }
-            keepDay(this.week.first);
+            keepStart({ day: this.week.first });
             if (!this.week.is_own && this.week.employee) {
                 this.env.config.setDisplayName(this.week.employee.name);
             }
@@ -80,6 +95,7 @@ export class TimesheetWeek extends Component {
             browser.clearInterval(interval);
             browser.removeEventListener("online", retry);
             this.closeUndo();
+            this.closeChanged();
         });
     }
 
@@ -178,6 +194,18 @@ export class TimesheetWeek extends Component {
         return draftReason(this.state.drafts[this.cellKey(row, date)]);
     }
 
+    /** What is not saved on this line and why: all of it, or on a phone that of the day it shows. */
+    reasons(row) {
+        const days = this.env.isSmall ? [this.activeDay] : this.days;
+        return days
+            .map((day) => ({ date: day.date, day, text: this.reason(row, day.date) }))
+            .filter(({ text }) => text)
+            .map(({ date, day, text }) => ({
+                date,
+                text: this.env.isSmall ? text : `${day.weekday} ${day.number}: ${text}`,
+            }));
+    }
+
     getCell(row, date) {
         return this.rows.find((other) => rowKey(other) === rowKey(row))?.cells[date];
     }
@@ -189,7 +217,7 @@ export class TimesheetWeek extends Component {
 
     // Loading
 
-    show(week) {
+    show(week, day) {
         const isOther = !this.week || week.first !== this.week.first;
         this.state.rows = isOther ? week.rows || [] : keepRows(this.rows, week.rows);
         if (isOther) {
@@ -199,12 +227,19 @@ export class TimesheetWeek extends Component {
             this.state.day = isNow ? week.today : week.first;
             this.ownSeen.clear();
         }
+        if (day) {
+            this.state.day = day;
+        }
         this.state.week = week;
-        keepDay(week.first);
+        if (status(this) === "mounted") {
+            // Before that the address is still that of the screen this one comes from.
+            keepStart({ day: week.first });
+        }
     }
 
-    async load(day) {
-        this.show(await this.orm.call(MODEL, "get_week", [this.employeeId, day || false]));
+    async load(day, active) {
+        const week = await this.orm.call(MODEL, "get_week", [this.employeeId, day || false]);
+        this.show(week, active);
     }
 
     reload() {
@@ -220,7 +255,8 @@ export class TimesheetWeek extends Component {
 
     onUnload(ev) {
         this.root.el?.querySelector("input:focus")?.blur();
-        if (this.mutex._unlockedProm || Object.keys(this.state.drafts).length) {
+        const isTyped = Object.keys(this.state.drafts).length || this.entries?.isChanged();
+        if (this.mutex._unlockedProm || isTyped) {
             ev.preventDefault();
             ev.returnValue = "Unsaved";
         }
@@ -233,7 +269,7 @@ export class TimesheetWeek extends Component {
         const key = this.cellKey(row, date);
         const draft = { id: ++this.lastDraft, row, date, text, seen, status: "saving" };
         draft.value = parseValue(text, this.week.unit);
-        const reason = this.getWrong(draft.value);
+        const reason = wrongReason(draft.value, this.week.unit, this.week.most);
         if (reason) {
             this.state.drafts[key] = { ...draft, status: "wrong", reason };
             return;
@@ -247,15 +283,6 @@ export class TimesheetWeek extends Component {
         }
         this.state.drafts[key] = draft;
         return this.saveDraft(draft);
-    }
-
-    getWrong(value) {
-        if (value === null) {
-            return this.week.unit === "days"
-                ? _t("Type days as 1 or 0.5")
-                : _t("Type hours as 7:30 or 7.5");
-        }
-        return value > this.week.most ? _t("At most %s a day", this.format(this.week.most)) : "";
     }
 
     saveDraft({ id, row, date, seen, value }) {
@@ -326,6 +353,10 @@ export class TimesheetWeek extends Component {
                 } else {
                     await this.load(this.week.first);
                     setDraft(false);
+                    if (this.isClosed(date)) {
+                        this.notifyChanged(row, date);
+                        return;
+                    }
                 }
                 throw error;
             }
@@ -338,9 +369,13 @@ export class TimesheetWeek extends Component {
                 }
             } else if ((after ? after.value : 0) !== sum(lines.map((line) => line.value))) {
                 // The same hours are ours: they were saved, and only the answer got lost.
-                this.notifyChanged();
+                this.notifyChanged(row, date);
             }
         });
+    }
+
+    isClosed(date) {
+        return this.week.days.some((day) => day.date === date && day.closed);
     }
 
     /** Whether the week may go: all of it is saved, or the user does not need the rest. */
@@ -348,23 +383,31 @@ export class TimesheetWeek extends Component {
         this.root.el?.querySelector("input:focus")?.blur();
         await this.mutex.getUnlockedDef();
         await this.retry();
+        await this.entries?.saving;
         const drafts = Object.values(this.state.drafts);
-        if (!drafts.length) {
+        const isTyping = Boolean(this.entries?.isChanged());
+        if (!drafts.length && !isTyping) {
             return true;
         }
         const names = drafts.map(({ row, date, text }) => {
             const day = this.days.find((day) => day.date === date);
             return `${this.label(row, day)}: ${text}`;
         });
+        if (isTyping) {
+            names.push(this.entries.getText());
+        }
         return new Promise((resolve) => {
             this.dialog.add(
-                ConfirmationDialog,
+                NotSavedDialog,
                 {
                     title: _t("Not Saved"),
                     body: names.join("\n"),
                     confirmLabel: _t("Discard"),
                     confirmClass: "btn-danger",
-                    confirm: () => resolve(true),
+                    confirm: () => {
+                        this.entries?.close();
+                        resolve(true);
+                    },
                     cancelLabel: _t("Stay"),
                     cancel: () => resolve(false),
                 },
@@ -373,27 +416,42 @@ export class TimesheetWeek extends Component {
         });
     }
 
-    notifyChanged() {
-        this.notification.add(_t("These hours were changed elsewhere. This is how they are now."), {
-            type: "warning",
-        });
+    /** Once, also when more cells of somebody who types fast are refused. */
+    notifyChanged(row, date) {
+        const lines = (row && this.getCell(row, date)?.lines) || [];
+        const isApproved =
+            this.isClosed(date) || lines.some((line) => line.state === "approved");
+        const text = isApproved
+            ? _t("These hours are approved now, and were not changed.")
+            : _t("These hours were changed elsewhere. This is how they are now.");
+        this.closeChanged();
+        this.closeChanged = this.notification.add(text, { type: "warning" });
     }
 
     async openCell(row, day) {
         await this.mutex.getUnlockedDef();
         if (this.state.drafts[this.cellKey(row, day.date)]) {
-            return; // what was typed there is not saved, and says why
+            // What was typed there is not saved, and says why: first that.
+            const index = this.rows.findIndex((other) => rowKey(other) === rowKey(row));
+            this.focus(index, this.env.isSmall ? 0 : this.days.findIndex((d) => d.date === day.date));
+            return;
         }
         const cell = this.getCell(row, day.date);
-        this.dialog.add(CellDialog, {
-            title: day.title,
-            name: formatPlace(row),
-            unit: this.week.unit,
-            lines: cell ? cell.lines : [],
-            readonly: day.closed,
-            canAdd: !row.locked,
-            onConfirm: (lines) => this.save(row, day.date, cell && cell.seen, () => lines),
-        });
+        this.dialog.add(
+            CellDialog,
+            {
+                title: day.title,
+                name: formatPlace(row),
+                unit: this.week.unit,
+                most: this.week.most,
+                lines: cell ? cell.lines : [],
+                readonly: day.closed,
+                canAdd: !row.locked,
+                onConfirm: (lines) => this.save(row, day.date, cell && cell.seen, () => lines),
+                onOpened: (entries) => (this.entries = entries),
+            },
+            { onClose: () => (this.entries = null) }
+        );
     }
 
     addLine() {
@@ -455,14 +513,16 @@ export class TimesheetWeek extends Component {
     copyLastWeek() {
         return this.run(async () => {
             const args = [this.week.employee.id, this.week.first];
-            const { copied, undo, week } = await this.orm.call(MODEL, "copy_last_week", args);
+            const result = await this.orm.call(MODEL, "copy_last_week", args);
+            const { copied, undo, week } = result;
             this.show(week);
+            const text = this.getCopied(result);
             if (!copied) {
-                this.notification.add(_t("There was nothing to copy."), { type: "info" });
+                this.notification.add(text, { type: "info" });
                 return;
             }
             this.closeUndo();
-            this.closeUndo = this.notification.add(_t("Entries copied: %s", copied), {
+            this.closeUndo = this.notification.add(text, {
                 type: "success",
                 autocloseDelay: UNDO_FOR,
                 buttons: [
@@ -470,6 +530,20 @@ export class TimesheetWeek extends Component {
                 ],
             });
         });
+    }
+
+    getCopied({ copied, skipped = {} }) {
+        const reasons = {
+            no_working_day: (count) => _t("Not copied, no working day: %s", count),
+            taken: (count) => _t("Not copied, the day has hours: %s", count),
+            approved: (count) => _t("Not copied, the day is approved: %s", count),
+            not_in_use: (count) => _t("Not copied, project or task not in use: %s", count),
+        };
+        const left = Object.entries(skipped).map(([reason, count]) => reasons[reason](count));
+        if (!copied && !left.length) {
+            return _t("There was nothing to copy.");
+        }
+        return [_t("Entries copied: %s", copied), ...left].join(". ");
     }
 
     undoCopy(args) {
@@ -505,12 +579,24 @@ export class TimesheetWeek extends Component {
 
     reopen() {
         return this.run(async () => {
-            await this.orm.call(MODEL, "reopen_week", [this.week.first, this.week.employee.id]);
+            const args = [this.week.first, this.week.employee.id];
+            const { opened, kept } = await this.orm.call(MODEL, "reopen_week", args);
             await this.load(this.week.first);
+            if (kept) {
+                this.notification.add(
+                    opened
+                        ? _t("Entries that are invoiced and stay approved: %s", kept)
+                        : _t("These hours are invoiced and stay approved."),
+                    { type: "info" }
+                );
+            }
         });
     }
 
-    toggleTimer(row) {
+    toggleTimer(row, ev) {
+        if (ev.detail > 1) {
+            return; // the second click of a double one
+        }
         return this.isTiming(row)
             ? this.timer.stop()
             : this.timer.start(row.project.id, row.task && row.task.id);

@@ -86,7 +86,7 @@ class TimesheetWeek(models.AbstractModel):
                     "open": sum(self._get_open(entries).mapped("unit_amount"))
                     * unit["factor"],
                     "state": state,
-                    **self._get_waiting(entries),
+                    **self._get_waiting(entries, closed[employee.id]),
                 }
             )
         return people
@@ -108,22 +108,25 @@ class TimesheetWeek(models.AbstractModel):
             )
             for employee in employees
         }
-        lines = self.env["account.analytic.line"]
+        lines, closed = self.env["account.analytic.line"], {}
         if weeks:
             starts, ends = zip(*weeks.values(), strict=True)
             lines = self._search_lines(employees, min(starts), max(ends))
+            closed = self.env["pan.timesheet.approval"]._get_closed_days(
+                employees, min(starts), max(ends)
+            )
         by_employee = lines.grouped("employee_id")
         approved, changed = 0, []
         for employee, (first, last) in weeks.items():
+            days = closed[employee.id].intersection(days_between(first, last))
             last = min(last, today)
-            waiting = self._get_open(
-                by_employee.get(employee, lines.browse()).filtered(
-                    lambda line, first=first, last=last: first <= line.date <= last
-                )
+            entries = by_employee.get(employee, lines.browse()).filtered(
+                lambda line, first=first, last=last: first <= line.date <= last
             )
+            waiting = self._get_open(entries)
             if fingerprint(waiting) != by_id[employee.id]["seen"]:
                 changed.append(employee.name)
-            elif self._has_hours(waiting):
+            elif self._is_waiting(entries, days):
                 waiting.sudo(False)._pan_approve()
                 self.env["pan.timesheet.approval"]._close(employee, first, last)
                 approved += 1
@@ -131,8 +134,8 @@ class TimesheetWeek(models.AbstractModel):
 
     @api.model
     def reopen_week(self, day, employee_id):
-        """Open the week again. Hours that were used, such as on an invoice, stay approved: what was forgotten can still
-        be added next to them."""
+        """Open the week again. Hours that were used, such as on an invoice, stay approved. When those are all there is,
+        nothing changes: nobody could approve the week again."""
         employee = self.env["hr.employee"].sudo().browse(employee_id).exists()
         employee._pan_check_can_approve()
         self.env["pan.timesheet.lock"]._touch(employee)
@@ -140,6 +143,9 @@ class TimesheetWeek(models.AbstractModel):
         lines = self._search_lines(employee, first, last).filtered(
             lambda line: line.pan_approval_state == "approved"
         )
-        (lines - lines._pan_get_used()).sudo(False)._pan_reopen()
-        self.env["pan.timesheet.approval"]._open(employee, first, last)
-        return True
+        used = lines._pan_get_used()
+        opened = not lines or bool(lines - used)
+        if opened:
+            (lines - used).sudo(False)._pan_reopen()
+            self.env["pan.timesheet.approval"]._open(employee, first, last)
+        return {"opened": opened, "kept": len(used)}

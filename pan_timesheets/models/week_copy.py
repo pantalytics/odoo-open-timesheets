@@ -1,5 +1,6 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from collections import defaultdict
 from datetime import timedelta
 
 from odoo import api, models
@@ -13,7 +14,8 @@ class TimesheetWeek(models.AbstractModel):
 
     @api.model
     def copy_last_week(self, employee_id, day):
-        """The hours of the week before, on the days of this week that have none. So a second time adds nothing."""
+        """The hours of the week before, on the days of this week that have none. So a second time adds nothing. What is
+        left out is counted by its reason."""
         employee = self._get_employee(employee_id)
         if not employee:
             raise UserError(self.env._("There is no employee for your user."))
@@ -34,6 +36,21 @@ class TimesheetWeek(models.AbstractModel):
             lambda line: line.pan_approval_state != "time_off" and line.unit_amount > 0
         )
         usable = self._get_usable(previous)
+        skipped = defaultdict(int)
+
+        def can_copy(line):
+            day = line.date + week
+            reasons = {
+                "approved": day in closed,
+                "no_working_day": contract is not None and not contract.get(day),
+                "taken": day in taken,
+                "not_in_use": (line.project_id.id, line.task_id.id) not in usable,
+            }
+            reason = next((name for name, holds in reasons.items() if holds), None)
+            if reason:
+                skipped[reason] += 1
+            return not reason
+
         lines = self.env["account.analytic.line"].create(
             [
                 {
@@ -44,15 +61,12 @@ class TimesheetWeek(models.AbstractModel):
                     "name": line.name,
                     "unit_amount": line.unit_amount,
                 }
-                for line in previous.sorted("id")
-                if (line.project_id.id, line.task_id.id) in usable
-                and line.date + week not in closed
-                and line.date + week not in taken
-                and (contract is None or contract.get(line.date + week))
+                for line in previous.sorted("id").filtered(can_copy)
             ]
         )
         return {
             "copied": len(lines),
+            "skipped": dict(skipped),
             "undo": [[line.id, fingerprint(line)] for line in lines.sudo()],
             "week": self.get_week(employee.id, first),
         }

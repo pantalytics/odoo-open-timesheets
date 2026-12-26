@@ -80,7 +80,7 @@ class TimesheetWeek(models.AbstractModel):
                 }
                 for approval in approvals[:1]
             ],
-            **self._get_waiting(lines),
+            **self._get_waiting(lines, closed),
         }
 
     @api.model
@@ -265,9 +265,23 @@ class TimesheetWeek(models.AbstractModel):
         return any(abs(line.unit_amount) > 0.0001 for line in lines)
 
     @api.model
-    def _get_waiting(self, lines):
-        waiting = self._get_open(lines)
-        return {"waiting": self._has_hours(waiting), "seen": fingerprint(waiting)}
+    def _is_waiting(self, lines, closed):
+        """Whether Approve has something to do: open hours, or a week with approved ones that nobody closed."""
+        today = fields.Date.context_today(self)
+        return self._has_hours(self._get_open(lines)) or (
+            not closed
+            and any(
+                line.pan_approval_state == "approved" and line.date <= today
+                for line in lines
+            )
+        )
+
+    @api.model
+    def _get_waiting(self, lines, closed):
+        return {
+            "waiting": self._is_waiting(lines, closed),
+            "seen": fingerprint(self._get_open(lines)),
+        }
 
     @api.model
     def _get_rows(self, employee, lines, first, unit, suggest):

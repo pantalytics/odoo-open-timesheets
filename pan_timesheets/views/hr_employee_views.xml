@@ -11,6 +11,19 @@
             </xpath>
         </field>
     </record>
+    <!-- From No Approver: the same form, on the tab with the approver. -->
+    <record id="hr_employee_form_approver" model="ir.ui.view">
+        <field name="name">hr.employee.form.approver</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form" />
+        <field name="mode">primary</field>
+        <field name="priority">1000</field>
+        <field name="arch" type="xml">
+            <page name="hr_settings" position="attributes">
+                <attribute name="autofocus">autofocus</attribute>
+            </page>
+        </field>
+    </record>
     <record id="hr_employee_search" model="ir.ui.view">
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_filter" />

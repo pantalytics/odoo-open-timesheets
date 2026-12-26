@@ -197,6 +197,8 @@ msgstr "Urenstaten goedkeuren"
 
 #. module: pan_timesheets
 #. odoo-javascript
+#. odoo-python
+#: code:addons/pan_timesheets/models/analytic_line.py:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__account_analytic_line__pan_approval_state__approved
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__timesheets_analysis_report__pan_approval_state__approved
@@ -375,7 +377,7 @@ msgstr "Verschil"
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
-#: code:addons/pan_timesheets/static/src/timer/timer_form.js:0
+#: code:addons/pan_timesheets/static/src/timer/timer_service.js:0
 #: code:addons/pan_timesheets/static/src/week/week.js:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
@@ -384,7 +386,8 @@ msgstr "Negeren"
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/timer/timer_form.js:0
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: code:addons/pan_timesheets/static/src/timer/timer_service.js:0
 msgid "Discard Timer"
 msgstr "Timer weggooien"
 
@@ -636,6 +639,7 @@ msgstr "Niemand hier"
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/cell.js:0
 #: code:addons/pan_timesheets/static/src/week/week.js:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
 msgid "Not Saved"
 msgstr "Niet opgeslagen"
 
@@ -848,7 +852,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/timer/timer_form.js:0
+#: code:addons/pan_timesheets/static/src/timer/timer_service.js:0
 msgid "The time is not saved: %s"
 msgstr "De tijd is niet opgeslagen: %s"
 
@@ -1087,13 +1091,13 @@ msgstr "Typ een aantal uren."
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/cell.js:0
+#: code:addons/pan_timesheets/static/src/format.js:0
 msgid "Type days as 1 or 0.5"
 msgstr "Typ dagen als 1 of 0,5"
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/cell.js:0
+#: code:addons/pan_timesheets/static/src/format.js:0
 msgid "Type hours as 7:30 or 7.5"
 msgstr "Typ uren als 7:30 of 7,5"
 
@@ -1221,7 +1225,7 @@ msgstr "Goedkeurders herinnerd tot en met"
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/week.js:0
+#: code:addons/pan_timesheets/static/src/format.js:0
 msgid "At most %s a day"
 msgstr "Hoogstens %s per dag"
 
@@ -1244,13 +1248,56 @@ msgid "Timer from %s, never stopped"
 msgstr "Timer van %s, nooit gestopt"
 
 #. module: pan_timesheets
-#: code:addons/pan_timesheets/models:0
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
 msgid "Timer without a project"
 msgstr "Timer zonder project"
 
 #. module: pan_timesheets
-#: code:addons/pan_timesheets/models:0
-#, python-format
+#. odoo-python
+#: code:addons/pan_timesheets/models/hr_employee.py:0
 msgid "%(user)s has no access to %(company)s, the company of %(employee)s."
 msgstr ""
 "%(user)s heeft geen toegang tot %(company)s, het bedrijf van %(employee)s."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Entries that are invoiced and stay approved: %s"
+msgstr "Regels die gefactureerd zijn en goedgekeurd blijven: %s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not copied, no working day: %s"
+msgstr "Niet gekopieerd, geen werkdag: %s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not copied, project or task not in use: %s"
+msgstr "Niet gekopieerd, project of taak niet in gebruik: %s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not copied, the day has hours: %s"
+msgstr "Niet gekopieerd, de dag heeft al uren: %s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Not copied, the day is approved: %s"
+msgstr "Niet gekopieerd, de dag is goedgekeurd: %s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "These hours are approved now, and were not changed."
+msgstr "Deze uren zijn intussen goedgekeurd en niet gewijzigd."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "These hours are invoiced and stay approved."
+msgstr "Deze uren zijn gefactureerd en blijven goedgekeurd."

@@ -1,5 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from datetime import date
+
 from odoo.exceptions import AccessError, UserError
 
 from .common import FRI, MON, SAT, SUN, THU, TUE, USER, WED, TimesheetCase
@@ -138,6 +140,7 @@ class TestWeek(TimesheetCase):
         self.write_hours(self.ann, "2030-01-14", 1, task=self.build)
         result = self.week(self.ann).copy_last_week(self.ann.id, "2030-01-14")
         self.assertEqual(result["copied"], 2)
+        self.assertEqual(sum(result["skipped"].values()), 4, "Every other entry")
         self.assertEqual(self.hours(self.ann, "2030-01-14"), [1])
         self.assertEqual(self.hours(self.ann, "2030-01-15"), [4, 2])
         self.assertEqual(self.hours(self.ann, "2030-01-16"), [], "Time off")
@@ -149,6 +152,31 @@ class TestWeek(TimesheetCase):
         self.assertEqual(set(copied.mapped("name")), {"Work", "More"})
         again = self.week(self.ann).copy_last_week(self.ann.id, "2030-01-14")
         self.assertEqual(again["copied"], 0)
+
+    def test_copy_says_why(self):
+        """W31: what is not copied is counted by its reason, and only an empty week has nothing."""
+        self.assertEqual(self.copy_reasons(), (0, {}))
+        archived = self.make_project("Old")
+        old = self.env["project.task"].create(
+            {"name": "Old", "project_id": archived.id}
+        )
+        self.write_hours(self.ann, MON, 1)
+        self.write_hours(self.ann, TUE, 2)
+        self.write_hours(self.ann, WED, 3, task=old)
+        self.write_hours(self.ann, FRI, 4)
+        self.write_hours(self.ann, SAT, 5)
+        archived.active = False
+        self.write_hours(self.ann, "2030-01-14", 8)
+        self.env["pan.timesheet.approval"]._close(
+            self.ann, date(2030, 1, 15), date(2030, 1, 15)
+        )
+        reasons = {"taken": 1, "approved": 1, "not_in_use": 1, "no_working_day": 1}
+        self.assertEqual(self.copy_reasons(), (1, reasons))
+        self.assertEqual(self.copy_reasons(), (0, {**reasons, "taken": 2}))
+
+    def copy_reasons(self):
+        result = self.week(self.ann).copy_last_week(self.ann.id, "2030-01-14")
+        return result["copied"], result["skipped"]
 
     def test_undo_copy(self):
         """W18: Undo takes the copied entries away, unless somebody changed them."""

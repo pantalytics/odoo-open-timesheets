@@ -36,6 +36,21 @@ class TestApproval(TimesheetCase):
         self.assertEqual(history.approved_by_id, self.boss.user_id)
         self.assertEqual(history.reopened_by_id, self.boss.user_id)
 
+    def test_approve_a_partly_approved_week(self):
+        """A21: a week with only approved hours that nobody closed is approved after all, and not Missing then."""
+        line = self.write_hours(self.ann, MON, 8)
+        line.with_user(self.boss.user_id)._pan_approve()
+        row = self.team_row(self.boss, self.ann)
+        self.assertEqual(
+            (row["state"], row["waiting"], row["open"]), ("partly", True, 0)
+        )
+        self.assertEqual(self.approve(self.boss, self.ann)["approved"], 1)
+        row = self.team_row(self.boss, self.ann)
+        self.assertEqual(
+            (row["state"], row["waiting"], row["missing"]), ("approved", False, False)
+        )
+        self.assertEqual(self.approve(self.boss, self.ann)["approved"], 0)
+
     def test_not_yours(self):
         """A03, A04, A10: not somebody else's, not your own."""
         self.write_hours(self.ann, MON, 8)

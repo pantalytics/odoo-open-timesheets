@@ -77,13 +77,13 @@
             <div class="flex-grow-1 text-truncate">
                 <div class="text-truncate" t-att-class="{ 'fw-bold': row.task }" t-att-title="row.project.name" t-esc="row.project.name" />
                 <div t-if="row.task" class="text-truncate" t-att-title="row.task.name" t-esc="row.task.name" />
-                <div t-if="env.isSmall and reason(row, state.day)" class="pan_card_reason small text-danger" t-esc="reason(row, state.day)" />
+                <div t-foreach="reasons(row)" t-as="wrong" t-key="wrong.date" class="pan_row_reason small text-danger" t-esc="wrong.text" />
             </div>
             <button
                 t-if="isTiming(row) or (canStart and !row.locked)"
                 class="pan_row_timer btn btn-link px-2"
                 t-att-class="{ 'pan_row_timing text-success': isTiming(row) }"
-                t-on-click="() => this.toggleTimer(row)"
+                t-on-click="(ev) => this.toggleTimer(row, ev)"
             >
                 <i t-if="isTiming(row)" class="fa fa-stop" title="Stop Timer" aria-label="Stop Timer" role="img" />
                 <i t-else="" class="fa fa-play" title="Start Timer" aria-label="Start Timer" role="img" />
@@ -273,10 +273,16 @@
         </Dialog>
     </t>
 
+    <t t-name="pan_timesheets.NotSavedDialog" t-inherit="web.ConfirmationDialog" t-inherit-mode="primary">
+        <xpath expr="//p" position="attributes">
+            <attribute name="class" add="pan_not_saved" separator=" " />
+        </xpath>
+    </t>
+
     <t t-name="pan_timesheets.CellDialog">
         <Dialog title="props.title" size="'md'">
             <div class="pan_entry_place mb-3 text-break" t-esc="props.name" />
-            <div t-foreach="state.lines" t-as="line" t-key="line.key" class="pan_entry d-flex gap-2 mb-2">
+            <div t-foreach="state.lines" t-as="line" t-key="line.key" class="pan_entry d-flex flex-wrap gap-2 mb-2">
                 <input
                     class="pan_entry_value form-control text-end"
                     t-att-class="{ 'is-invalid': line.wrong }"
@@ -293,6 +299,7 @@
                 <button t-if="!props.readonly and !line.locked" class="btn btn-link px-2" title="Delete" aria-label="Delete" t-on-click="() => this.remove(line)">
                     <i class="fa fa-trash-o" />
                 </button>
+                <div t-if="line.wrong" class="pan_entry_wrong small text-danger w-100" t-esc="line.wrong" />
             </div>
             <button t-if="canAdd" class="pan_entry_add btn btn-link px-0" t-on-click="() => this.add()">Add an Entry</button>
             <div class="pan_entry_total fw-bold mt-2">Total <t t-esc="total" /></div>

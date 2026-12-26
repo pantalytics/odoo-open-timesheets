@@ -4,11 +4,12 @@ import { browser } from "@web/core/browser/browser";
 import { router, routerBus } from "@web/core/browser/router";
 import { user } from "@web/core/user";
 
-// The day in the link of a mail, or of the page that is reloaded: for the first screen after that only.
+// The day in the link of a mail, or of the page that is reloaded, and what Approve was filtered on: for the first
+// screen after that only.
 const link = new URL(browser.location.href).searchParams;
-let day = link.get("day");
-// Back and Forward start the page again, on the week that was left. A menu starts on this week.
-routerBus.addEventListener("ROUTE_CHANGE", () => (day = router.current.day));
+let start = Object.fromEntries(link);
+// Back and Forward start the page again, as it was left. A menu starts on this week.
+routerBus.addEventListener("ROUTE_CHANGE", () => (start = { ...router.current }));
 
 /** The company a mail is about comes first, before anything is asked from the server. */
 export function useCompany(id) {
@@ -24,12 +25,21 @@ if (link.has("company")) {
     useCompany(Number(link.get("company")));
 }
 
-export function takeStartDay() {
-    const start = /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? String(day) : false;
-    day = null;
-    return start;
+export function takeStart() {
+    const { day, filter, search } = start;
+    start = {};
+    return {
+        day: /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? String(day) : false,
+        filter: String(filter || ""),
+        search: String(search ?? ""),
+    };
 }
 
-export function keepDay(first) {
-    router.replaceState({ day: first, company: undefined });
+export function keepStart({ day, filter, search }) {
+    router.replaceState({
+        day,
+        filter: filter || undefined,
+        search: search || undefined,
+        company: undefined,
+    });
 }

@@ -2,7 +2,7 @@
 // License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import { Component, useState } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
-import { formatValue, parseValue } from "../format";
+import { formatValue, parseValue, wrongReason } from "../format";
 
 /** The entries of one day on one project and task, each with its hours and description. */
 export class CellDialog extends Component {
@@ -12,10 +12,13 @@ export class CellDialog extends Component {
         title: String,
         name: String,
         unit: String,
+        most: Number,
         lines: Array,
         readonly: Boolean,
         canAdd: Boolean,
         onConfirm: Function,
+        // Gets what the screen below needs to ask about it: {isChanged, getText, saving, close}.
+        onOpened: Function,
         close: Function,
     };
 
@@ -30,6 +33,25 @@ export class CellDialog extends Component {
         if (!this.props.readonly && this.props.canAdd) {
             this.add(Boolean(lines.length));
         }
+        this.before = this.typed;
+        this.opened = {
+            isChanged: () => this.typed !== this.before,
+            getText: () => this.text,
+            saving: null,
+            close: () => this.props.close(),
+        };
+        this.props.onOpened(this.opened);
+    }
+
+    get typed() {
+        return JSON.stringify(this.state.lines.map(({ key, text, name }) => [key, text, name]));
+    }
+
+    /** What was typed, for who leaves without saving. */
+    get text() {
+        const lines = this.state.lines.map(({ text, name }) => [text, name].filter(Boolean));
+        const typed = lines.map((line) => line.join(" ")).filter(Boolean);
+        return `${this.props.name}, ${this.props.title}: ${typed.join(", ")}`;
     }
 
     /** The hours of an entry. 0:20 of a third of an hour, or a correction below zero: what was not typed over goes
@@ -73,8 +95,11 @@ export class CellDialog extends Component {
             return;
         }
         this.isBusy = true;
+        const saving = this.save();
+        const forget = () => (this.opened.saving = null);
+        this.opened.saving = saving.then(forget, forget);
         try {
-            await this.save();
+            await saving;
         } finally {
             this.isBusy = false;
         }
@@ -85,12 +110,14 @@ export class CellDialog extends Component {
         const lines = [];
         for (const line of this.state.lines.filter((line) => !line.locked)) {
             const value = this.getValue(line);
-            line.wrong = value === null || (!value && Boolean(line.name.trim()));
-            wrong = wrong || line.wrong;
+            const isMissing = !value && Boolean(line.name.trim());
+            line.wrong = wrongReason(isMissing ? null : value, this.props.unit, this.props.most);
+            wrong = wrong || Boolean(line.wrong);
             lines.push({ id: line.id || false, value, name: line.name });
         }
         if (!wrong) {
             await this.props.onConfirm(lines);
+            this.before = this.typed;
             this.props.close();
         }
     }

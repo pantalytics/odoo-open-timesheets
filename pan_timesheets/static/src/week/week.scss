@@ -102,6 +102,15 @@
     flex: 0 0 6rem;
 }
 
+.pan_entry_name {
+    flex: 1 1 0;
+    min-width: 8rem;
+}
+
+.pan_entry_reason {
+    flex-shrink: 0;
+}
+
 .pan_day_tab {
     flex: 1 1 0;
     min-width: 0;
@@ -154,6 +163,10 @@
     .pan_cards {
         flex: 1 1 auto;
         overflow-y: auto;
+    }
+    // Below the message that the connection is lost, which stays on top of a dialog.
+    .pan_not_saved {
+        margin-top: 3.5rem;
     }
     .pan_day_foot {
         padding: 0.5rem 1rem;
