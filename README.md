@@ -1,0 +1,84 @@
+# Open Timesheets for Odoo Community
+
+People fill in their week or run a timer, and their approver approves it, on
+Odoo 19 Community. It works on Odoo's own timesheets: tasks, reports and
+invoices keep working.
+
+**In development.** Nothing here is released yet. What the app has to do is in
+[docs/DESIGN.md](docs/DESIGN.md). What was tried, and what came out, is in
+[docs/SCENARIOS.md](docs/SCENARIOS.md): a line that says `todo` or `✗` there is
+not proven, so do not count on it.
+
+![A week with its totals and the contract](docs/screens/week.png)
+
+## What it does
+
+- **My Week**: hours per project and task, with the totals of the day and the
+  week. Type, move with the arrows, add a line, copy last week. On a phone one
+  day at a time.
+- **A timer** in the top bar, in the week and on a task. One per user, and it
+  survives a reload. Rounding and a minimum per company.
+- **Approve**: everybody you approve, with their hours, contract and difference.
+  Approved hours are locked: in the week, in lists, on a task, by import and
+  over the API. Reopen undoes it.
+- **Contract**: what the working hours ask, minus time off, next to what was
+  written.
+- **Reminders** by mail, each week or month, to who misses hours and to who has
+  hours to approve. Off until you turn them on.
+- With Sales: invoice approved hours only, per company.
+- In English and Dutch.
+
+## Modules
+
+| Module | What | Needs |
+|---|---|---|
+| `pan_timesheets` | The app | `hr_timesheet` |
+| `pan_timesheets_sale` | Invoice approved hours only; installs itself with `sale_timesheet` | `pan_timesheets`, `sale_timesheet` |
+
+## Installing
+
+You need Odoo 19 Community, nothing from outside Odoo.
+
+1. Get this repository on the server, branch `19.0` once there is a release,
+   `main` until then.
+2. Put its folder on `addons_path`, next to Odoo's own:
+   `addons_path = /path/to/odoo/addons,/path/to/odoo-open-timesheets`
+3. Restart Odoo, choose Update Apps List, and install Open Timesheets.
+4. Choose the Timesheet Approver on the Settings page of each employee. Without
+   one, the manager approves.
+
+Uninstalling writes the hours of running timers first. All hours stay; who
+approved them does not.
+
+## Rights
+
+Odoo's own rights of Timesheets, nothing new to give out.
+
+| Who | Does |
+|---|---|
+| User: own timesheets only | Fills in their own week, runs a timer |
+| User: all timesheets | The same, and approves the employees they are the approver or manager of |
+| Administrator | Approves everybody in their companies |
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `pan_*/` | The Odoo modules |
+| `tools/ci_test.sh` | Installs the modules in fresh databases, runs their tests and uninstalls them. Needs Docker |
+| `tools/ci_version_bump.sh` | Fails when a module changed and its version did not go up |
+| `tools/e2e/run.cjs` | Fills in and approves in a browser (Node, Playwright), also on a phone and with two tabs |
+| `docs/DESIGN.md` | The goal, the decisions, and where the data of Enterprise goes |
+| `docs/SCENARIOS.md` | What people do with it and what goes wrong, and how each was run |
+
+## Branches
+
+`main` is the source. `19.0` is the release branch for Odoo 19 and is what
+servers install from. A release is a PR from `main` into `19.0`.
+
+## Licence
+
+LGPL-3.0 or later (`LICENSE`), by Pantalytics B.V. Not affiliated with Odoo
+S.A. There is no code from Odoo Enterprise in this repository.
+
+Written by Rutger's AI agent (Pantalytics), not reviewed by a human.

@@ -48,7 +48,12 @@ export class TimesheetWeek extends Component {
         const context = this.props.action.context || {};
         this.employeeId = context.active_id || false;
         onWillStart(() => this.load(context.pan_day || takeStartDay()));
-        onMounted(() => keepDay(this.week.first));
+        onMounted(() => {
+            keepDay(this.week.first);
+            if (!this.week.is_own && this.week.employee) {
+                this.env.config.setDisplayName(this.week.employee.name);
+            }
+        });
         useSetupAction({
             beforeLeave: () => this.mutex.getUnlockedDef(),
             beforeUnload: (ev) => this.onUnload(ev),

@@ -1,0 +1,1050 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_timesheets
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 13:26+0000\n"
+"PO-Revision-Date: 2026-12-26 13:26+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "%(name)s, %(day)s"
+msgstr "%(name)s, %(day)s"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "%(task)s is not a task of %(project)s."
+msgstr "%(task)s is geen taak van %(project)s."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/res_company.py:0
+msgid "%s days"
+msgstr "%s dagen"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/hr_employee.py:0
+msgid "%s needs the right User: all timesheets to approve hours."
+msgstr ""
+"%s heeft het recht Gebruiker: alle urenstaten nodig om uren goed te keuren."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "%s takes no timesheets."
+msgstr "Op %s kunnen geen uren worden geschreven."
+
+#. module: pan_timesheets
+#: model:mail.template,body_html:pan_timesheets.mail_template_employee
+msgid ""
+"<div style=\"font-family: Arial, sans-serif; font-size: 14px; color: #333; max-width: 600px;\">\n"
+"                <p>Hello <t t-out=\"object.name\">Ann</t>,</p>\n"
+"                <p>Your timesheet of <t t-out=\"ctx.get('pan_first')\">1 June</t> to <t t-out=\"ctx.get('pan_last')\">7 June</t> is not complete.</p>\n"
+"                <table style=\"border-collapse: collapse;\">\n"
+"                    <tr>\n"
+"                        <td style=\"padding: 6px 24px 6px 0; border-top: 1px solid #ddd;\">Filled in</td>\n"
+"                        <td style=\"padding: 6px 0; border-top: 1px solid #ddd; text-align: right;\" t-out=\"ctx.get('pan_written')\">32:00</td>\n"
+"                    </tr>\n"
+"                    <tr>\n"
+"                        <td style=\"padding: 6px 24px 6px 0; border-top: 1px solid #ddd;\">Contract</td>\n"
+"                        <td style=\"padding: 6px 0; border-top: 1px solid #ddd; text-align: right;\" t-out=\"ctx.get('pan_asked')\">40:00</td>\n"
+"                    </tr>\n"
+"                </table>\n"
+"                <p style=\"margin-top: 20px;\">\n"
+"                    <a t-att-href=\"ctx.get('pan_url')\" style=\"background: #714B67; color: #fff; padding: 8px 14px; border-radius: 4px; text-decoration: none;\">Open Timesheet</a>\n"
+"                </p>\n"
+"                <p style=\"color: #666;\" t-out=\"ctx.get('pan_company')\">Company</p>\n"
+"            </div>\n"
+"        "
+msgstr ""
+"<div style=\"font-family: Arial, sans-serif; font-size: 14px; color: #333; max-width: 600px;\">\n"
+"                <p>Hallo <t t-out=\"object.name\">Ann</t>,</p>\n"
+"                <p>Je urenstaat van <t t-out=\"ctx.get('pan_first')\">1 juni</t> tot en met <t t-out=\"ctx.get('pan_last')\">7 juni</t> is niet compleet.</p>\n"
+"                <table style=\"border-collapse: collapse;\">\n"
+"                    <tr>\n"
+"                        <td style=\"padding: 6px 24px 6px 0; border-top: 1px solid #ddd;\">Ingevuld</td>\n"
+"                        <td style=\"padding: 6px 0; border-top: 1px solid #ddd; text-align: right;\" t-out=\"ctx.get('pan_written')\">32:00</td>\n"
+"                    </tr>\n"
+"                    <tr>\n"
+"                        <td style=\"padding: 6px 24px 6px 0; border-top: 1px solid #ddd;\">Contract</td>\n"
+"                        <td style=\"padding: 6px 0; border-top: 1px solid #ddd; text-align: right;\" t-out=\"ctx.get('pan_asked')\">40:00</td>\n"
+"                    </tr>\n"
+"                </table>\n"
+"                <p style=\"margin-top: 20px;\">\n"
+"                    <a t-att-href=\"ctx.get('pan_url')\" style=\"background: #714B67; color: #fff; padding: 8px 14px; border-radius: 4px; text-decoration: none;\">Urenstaat openen</a>\n"
+"                </p>\n"
+"                <p style=\"color: #666;\" t-out=\"ctx.get('pan_company')\">Bedrijf</p>\n"
+"            </div>\n"
+"        "
+
+#. module: pan_timesheets
+#: model:mail.template,body_html:pan_timesheets.mail_template_approver
+msgid ""
+"<div style=\"font-family: Arial, sans-serif; font-size: 14px; color: #333; max-width: 600px;\">\n"
+"                <p>Hello <t t-out=\"object.name\">Bob</t>,</p>\n"
+"                <p>These hours of <t t-out=\"ctx.get('pan_first')\">1 June</t> to <t t-out=\"ctx.get('pan_last')\">7 June</t> wait for your approval.</p>\n"
+"                <table style=\"border-collapse: collapse;\">\n"
+"                    <tr t-foreach=\"ctx.get('pan_rows') or []\" t-as=\"row\">\n"
+"                        <td style=\"padding: 6px 24px 6px 0; border-top: 1px solid #ddd;\" t-out=\"row[0]\">Ann</td>\n"
+"                        <td style=\"padding: 6px 0; border-top: 1px solid #ddd; text-align: right;\" t-out=\"row[1]\">40:00</td>\n"
+"                    </tr>\n"
+"                </table>\n"
+"                <p style=\"margin-top: 20px;\">\n"
+"                    <a t-att-href=\"ctx.get('pan_url')\" style=\"background: #714B67; color: #fff; padding: 8px 14px; border-radius: 4px; text-decoration: none;\">Open Timesheets</a>\n"
+"                </p>\n"
+"                <p style=\"color: #666;\" t-out=\"ctx.get('pan_company')\">Company</p>\n"
+"            </div>\n"
+"        "
+msgstr ""
+"<div style=\"font-family: Arial, sans-serif; font-size: 14px; color: #333; max-width: 600px;\">\n"
+"                <p>Hallo <t t-out=\"object.name\">Bob</t>,</p>\n"
+"                <p>Deze uren van <t t-out=\"ctx.get('pan_first')\">1 juni</t> tot en met <t t-out=\"ctx.get('pan_last')\">7 juni</t> wachten op je goedkeuring.</p>\n"
+"                <table style=\"border-collapse: collapse;\">\n"
+"                    <tr t-foreach=\"ctx.get('pan_rows') or []\" t-as=\"row\">\n"
+"                        <td style=\"padding: 6px 24px 6px 0; border-top: 1px solid #ddd;\" t-out=\"row[0]\">Ann</td>\n"
+"                        <td style=\"padding: 6px 0; border-top: 1px solid #ddd; text-align: right;\" t-out=\"row[1]\">40:00</td>\n"
+"                    </tr>\n"
+"                </table>\n"
+"                <p style=\"margin-top: 20px;\">\n"
+"                    <a t-att-href=\"ctx.get('pan_url')\" style=\"background: #714B67; color: #fff; padding: 8px 14px; border-radius: 4px; text-decoration: none;\">Urenstaten openen</a>\n"
+"                </p>\n"
+"                <p style=\"color: #666;\" t-out=\"ctx.get('pan_company')\">Bedrijf</p>\n"
+"            </div>\n"
+"        "
+
+#. module: pan_timesheets
+#: model:ir.model.constraint,message:pan_timesheets.constraint_pan_timesheet_approval_dates_check
+msgid "A period ends after it starts."
+msgstr "Een periode eindigt nadat ze begint."
+
+#. module: pan_timesheets
+#: model:ir.model.constraint,message:pan_timesheets.constraint_res_company_pan_remind_check
+msgid "A reminder goes out 1 to 28 days after the end."
+msgstr "Een herinnering gaat 1 tot 28 dagen na het einde uit."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Add"
+msgstr "Toevoegen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Add a Line"
+msgstr "Regel toevoegen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Add an Entry"
+msgstr "Boeking toevoegen"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_account_analytic_line
+msgid "Analytic Line"
+msgstr "Analytische boeking"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_account_analytic_line__pan_approval_state
+#: model:ir.model.fields,field_description:pan_timesheets.field_timesheets_analysis_report__pan_approval_state
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.analytic_line_search
+msgid "Approval"
+msgstr "Goedkeuring"
+
+#. module: pan_timesheets
+#: model:ir.actions.act_window,name:pan_timesheets.action_approval
+#: model:ir.ui.menu,name:pan_timesheets.menu_approval
+msgid "Approvals"
+msgstr "Goedkeuringen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pan_timesheets/models/analytic_line.py:0
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.actions.client,name:pan_timesheets.action_team
+#: model:ir.ui.menu,name:pan_timesheets.menu_team
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.analytic_line_list_approver
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
+msgid "Approve"
+msgstr "Goedkeuren"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_pan_timesheet_approve
+msgid "Approve Timesheets"
+msgstr "Urenstaten goedkeuren"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__account_analytic_line__pan_approval_state__approved
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__timesheets_analysis_report__pan_approval_state__approved
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.analytic_line_search
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approval_search
+msgid "Approved"
+msgstr "Goedgekeurd"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_account_analytic_line__pan_approved_by_id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__approved_by_id
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approval_search
+msgid "Approved By"
+msgstr "Goedgekeurd door"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_account_analytic_line__pan_approved_on
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__approved_on
+msgid "Approved On"
+msgstr "Goedgekeurd op"
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__pan_timesheet_reminder__kind__approver
+msgid "Approver"
+msgstr "Goedkeurder"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_approver_delay
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_approver_delay
+msgid "Approver Reminder Days"
+msgstr "Dagen herinnering goedkeurder"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_approver_interval
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_approver_interval
+msgid "Approver Reminder Interval"
+msgstr "Interval herinnering goedkeurder"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,help:pan_timesheets.field_hr_employee__pan_timesheet_approver_id
+msgid "Approves the hours of this employee. Without one, the manager does."
+msgstr ""
+"Keurt de uren van deze werknemer goed. Is er geen, dan doet de manager het."
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "At least"
+msgstr "Minstens"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "By mail, when hours are missing"
+msgstr "Per e-mail, als er uren ontbreken"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "By mail, when hours wait for approval"
+msgstr "Per e-mail, als er uren op goedkeuring wachten"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "Cancel"
+msgstr "Annuleren"
+
+#. module: pan_timesheets
+#: model:ir.model.constraint,message:pan_timesheets.constraint_res_company_pan_timer_check
+msgid "Choose 0 to 480 minutes for the timer."
+msgstr "Kies 0 tot 480 minuten voor de timer."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "Choose a project first."
+msgstr "Kies eerst een project."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
+msgid "Choose a project first. The timer keeps running."
+msgstr "Kies eerst een project. De timer loopt door."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
+msgid "Choose more than 0 and at most 24 hours."
+msgstr "Kies meer dan 0 en hoogstens 24 uur."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Close"
+msgstr "Sluiten"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_res_company
+msgid "Companies"
+msgstr "Bedrijven"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__company_id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__company_id
+msgid "Company"
+msgstr "Bedrijf"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuratie-instellingen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Contract"
+msgstr "Contract"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Copy Last Week"
+msgstr "Vorige week kopiëren"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__create_uid
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__create_uid
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__create_uid
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__create_uid
+msgid "Created by"
+msgstr "Aangemaakt door"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__create_date
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__create_date
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__create_date
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__create_date
+msgid "Created on"
+msgstr "Aangemaakt op"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approval_search
+msgid "Date"
+msgstr "Datum"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__date_from
+msgid "Date From"
+msgstr "Datum van"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__date_to
+msgid "Date To"
+msgstr "Datum tot"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Delete"
+msgstr "Verwijderen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__name
+msgid "Description"
+msgstr "Omschrijving"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Difference"
+msgstr "Verschil"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: code:addons/pan_timesheets/static/src/timer/timer_systray.js:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
+msgid "Discard"
+msgstr "Negeren"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer_systray.js:0
+msgid "Discard Timer"
+msgstr "Timer weggooien"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_account_analytic_line__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee_public__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_ir_http__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_lock__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_week__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_resource_resource__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_timesheets_analysis_report__display_name
+msgid "Display Name"
+msgstr "Weergavenaam"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: model:ir.model,name:pan_timesheets.model_hr_employee
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__employee_id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_lock__employee_id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__employee_id
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__pan_timesheet_reminder__kind__employee
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approval_search
+msgid "Employee"
+msgstr "Werknemer"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_employee_delay
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_employee_delay
+msgid "Employee Reminder Days"
+msgstr "Dagen herinnering werknemer"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_employee_interval
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_employee_interval
+msgid "Employee Reminder Interval"
+msgstr "Interval herinnering werknemer"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/hr_employee.py:0
+msgid "Employees with approved hours cannot be deleted. Archive them instead."
+msgstr ""
+"Werknemers met goedgekeurde uren kunnen niet worden verwijderd. Archiveer "
+"ze."
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_remind_approver_interval__months
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_remind_employee_interval__months
+msgid "Every month"
+msgstr "Elke maand"
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_remind_approver_interval__weeks
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_remind_employee_interval__weeks
+msgid "Every week"
+msgstr "Elke week"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "Everybody"
+msgstr "Iedereen"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__date_from
+msgid "From"
+msgstr "Van"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_ir_http
+msgid "HTTP Routing"
+msgstr "HTTP-routing"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__hours
+msgid "Hours"
+msgstr "Uren"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/analytic_line.py:0
+msgid "Hours are approved with Approve, and opened with Reopen."
+msgstr "Uren worden goedgekeurd met Goedkeuren en geopend met Heropenen."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "How long did you work?"
+msgstr "Hoe lang heb je gewerkt?"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_account_analytic_line__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee_public__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_ir_http__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_lock__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_week__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_resource_resource__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_timesheets_analysis_report__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__kind
+msgid "Kind"
+msgstr "Soort"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__write_uid
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__write_uid
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__write_uid
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__write_uid
+msgid "Last Updated by"
+msgstr "Laatst bijgewerkt door"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__write_date
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__write_date
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__write_date
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__write_date
+msgid "Last Updated on"
+msgstr "Laatst bijgewerkt op"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_timer_minimum
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_timer_minimum
+msgid "Minimum Duration"
+msgstr "Minimale duur"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,help:pan_timesheets.field_res_company__pan_timer_rounding
+#: model:ir.model.fields,help:pan_timesheets.field_res_config_settings__pan_timer_rounding
+msgid "Minutes a timer is rounded up to."
+msgstr "Minuten waarop een timer naar boven wordt afgerond."
+
+#. module: pan_timesheets
+#: model:ir.model.fields,help:pan_timesheets.field_res_company__pan_timer_minimum
+#: model:ir.model.fields,help:pan_timesheets.field_res_config_settings__pan_timer_minimum
+msgid "Minutes a timer writes at least."
+msgstr "Minuten die een timer minstens schrijft."
+
+#. module: pan_timesheets
+#: model:ir.actions.client,name:pan_timesheets.action_week
+#: model:ir.ui.menu,name:pan_timesheets.menu_week
+msgid "My Week"
+msgstr "Mijn week"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_approver_next
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_approver_next
+msgid "Next Approver Reminder"
+msgstr "Volgende herinnering goedkeurder"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_employee_next
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_employee_next
+msgid "Next Employee Reminder"
+msgstr "Volgende herinnering werknemer"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Next Week"
+msgstr "Volgende week"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "Next:"
+msgstr "Volgende:"
+
+#. module: pan_timesheets
+#: model_terms:ir.actions.act_window,help:pan_timesheets.action_approval
+msgid "No approvals yet"
+msgstr "Nog geen goedkeuringen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "No hours yet"
+msgstr "Nog geen uren"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "Nobody here"
+msgstr "Niemand hier"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.js:0
+msgid "Not approved, the hours were changed: %s"
+msgstr "Niet goedgekeurd, de uren zijn gewijzigd: %s"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "Not for hours that are typed"
+msgstr "Niet voor uren die worden getypt"
+
+#. module: pan_timesheets
+#: model:ir.model.constraint,message:pan_timesheets.constraint_pan_timesheet_lock_employee_uniq
+msgid "One per employee."
+msgstr "Een per werknemer."
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__account_analytic_line__pan_approval_state__open
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__timesheets_analysis_report__pan_approval_state__open
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.analytic_line_search
+msgid "Open"
+msgstr "Open"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Partly Approved"
+msgstr "Deels goedgekeurd"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Previous Week"
+msgstr "Vorige week"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__project_id
+msgid "Project"
+msgstr "Project"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_hr_employee_public
+msgid "Public Employee"
+msgstr "Openbare werknemer"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_approver
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_approver
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "Remind Approvers"
+msgstr "Goedkeurders herinneren"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_employee
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_employee
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "Remind Employees"
+msgstr "Werknemers herinneren"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.analytic_line_list_approver
+msgid "Reopen"
+msgstr "Heropenen"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approval_search
+msgid "Reopened"
+msgstr "Heropend"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__reopened_by_id
+msgid "Reopened By"
+msgstr "Heropend door"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__reopened_on
+msgid "Reopened On"
+msgstr "Heropend op"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_resource_resource
+msgid "Resources"
+msgstr "Resources"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "Round up to"
+msgstr "Naar boven afronden op"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_timer_rounding
+#: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_timer_rounding
+msgid "Rounding"
+msgstr "Afronding"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Save"
+msgstr "Opslaan"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "Search"
+msgstr "Zoeken"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "Search..."
+msgstr "Zoeken..."
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__seen
+msgid "Seen"
+msgstr "Gezien"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "Select All"
+msgstr "Alles selecteren"
+
+#. module: pan_timesheets
+#: model:mail.template,description:pan_timesheets.mail_template_approver
+msgid "Sent when hours wait for approval"
+msgstr "Verstuurd als er uren op goedkeuring wachten"
+
+#. module: pan_timesheets
+#: model:mail.template,description:pan_timesheets.mail_template_employee
+msgid "Sent when somebody wrote less hours than their contract has"
+msgstr "Verstuurd als iemand minder uren schreef dan het contract heeft"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "Start"
+msgstr "Starten"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Start Timer"
+msgstr "Timer starten"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__started_on
+msgid "Started On"
+msgstr "Gestart op"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "Status"
+msgstr "Status"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "Stop"
+msgstr "Stoppen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Stop Timer"
+msgstr "Timer stoppen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__task_id
+msgid "Task"
+msgstr "Taak"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/analytic_line.py:0
+msgid "The hours of %(employee)s on %(date)s are approved. Reopen them first."
+msgstr ""
+"De uren van %(employee)s op %(date)s zijn goedgekeurd. Heropen ze eerst."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer_systray.js:0
+msgid "The time is not saved: %s"
+msgstr "De tijd is niet opgeslagen: %s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+msgid "The timer ran for"
+msgstr "De timer liep"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer_service.js:0
+msgid "The timer was changed in another tab."
+msgstr "De timer is in een ander tabblad gewijzigd."
+
+#. module: pan_timesheets
+#: model:ir.model.constraint,message:pan_timesheets.constraint_pan_timesheet_timer_user_uniq
+msgid "There is a timer running already."
+msgstr "Er loopt al een timer."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "There is no employee for your user"
+msgstr "Er is geen werknemer voor je gebruiker"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "There is no employee for your user."
+msgstr "Er is geen werknemer voor je gebruiker."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/analytic_line.py:0
+msgid "There is nothing to approve here."
+msgstr "Er is hier niets goed te keuren."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/analytic_line.py:0
+msgid "There is nothing to reopen here."
+msgstr "Er is hier niets te heropenen."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "There was nothing to copy."
+msgstr "Er was niets te kopiëren."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "These hours are not there any more."
+msgstr "Deze uren zijn er niet meer."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "These hours were changed elsewhere. This is how they are now."
+msgstr "Deze uren zijn elders gewijzigd. Zo zijn ze nu."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/wizard/approve.py:0
+msgid "These hours were changed meanwhile. Select them again."
+msgstr "Deze uren zijn intussen gewijzigd. Selecteer ze opnieuw."
+
+#. module: pan_timesheets
+#: model:ir.model.constraint,message:pan_timesheets.constraint_pan_timesheet_reminder_once
+msgid "This reminder was sent already."
+msgstr "Deze herinnering is al verstuurd."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "This task is not there any more."
+msgstr "Deze taak is er niet meer."
+
+#. module: pan_timesheets
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__account_analytic_line__pan_approval_state__time_off
+#: model:ir.model.fields.selection,name:pan_timesheets.selection__timesheets_analysis_report__pan_approval_state__time_off
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.timesheets_analysis_search
+msgid "Time Off"
+msgstr "Verlof"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
+msgid "Time Spent"
+msgstr "Bestede tijd"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/timer/timer.xml:0
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "Timer"
+msgstr "Timer"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.hr_employee_form
+msgid "Timesheet"
+msgstr "Urenstaat"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_pan_timesheet_approval
+msgid "Timesheet Approval"
+msgstr "Goedkeuring urenstaat"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee__pan_timesheet_approver_id
+#: model:ir.model.fields,field_description:pan_timesheets.field_hr_employee_public__pan_timesheet_approver_id
+msgid "Timesheet Approver"
+msgstr "Goedkeurder urenstaat"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_pan_timesheet_lock
+msgid "Timesheet Lock"
+msgstr "Vergrendeling urenstaat"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_pan_timesheet_reminder
+msgid "Timesheet Reminder"
+msgstr "Herinnering urenstaat"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_pan_timesheet_timer
+msgid "Timesheet Timer"
+msgstr "Timer urenstaat"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_pan_timesheet_week
+msgid "Timesheet Week"
+msgstr "Week urenstaat"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__line_ids
+msgid "Timesheets"
+msgstr "Urenstaten"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_timesheets_analysis_report
+msgid "Timesheets Analysis Report"
+msgstr "Analyserapport urenstaten"
+
+#. module: pan_timesheets
+#: model:mail.template,subject:pan_timesheets.mail_template_approver
+msgid ""
+"Timesheets to approve: {{ ctx.get(\"pan_first\") }} to {{ "
+"ctx.get(\"pan_last\") }}"
+msgstr ""
+"Urenstaten goed te keuren: {{ ctx.get(\"pan_first\") }} tot en met {{ "
+"ctx.get(\"pan_last\") }}"
+
+#. module: pan_timesheets
+#: model:mail.template,name:pan_timesheets.mail_template_approver
+msgid "Timesheets: reminder for an approver"
+msgstr "Urenstaten: herinnering voor een goedkeurder"
+
+#. module: pan_timesheets
+#: model:mail.template,name:pan_timesheets.mail_template_employee
+msgid "Timesheets: reminder for an employee"
+msgstr "Urenstaten: herinnering voor een werknemer"
+
+#. module: pan_timesheets
+#: model:ir.actions.server,name:pan_timesheets.cron_remind_ir_actions_server
+msgid "Timesheets: send reminders"
+msgstr "Urenstaten: herinneringen versturen"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__date_to
+msgid "To"
+msgstr "Tot"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "To Approve"
+msgstr "Goed te keuren"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team/team.xml:0
+msgid "To Approve ("
+msgstr "Goed te keuren ("
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Today"
+msgstr "Vandaag"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
+msgid "Total"
+msgstr "Totaal"
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_lock__touched
+msgid "Touched"
+msgstr "Aangeraakt"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "Type 0 to 24 hours for one day."
+msgstr "Typ 0 tot 24 uur voor een dag."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "Type a number of hours."
+msgstr "Typ een aantal uren."
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__user_id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__user_id
+msgid "User"
+msgstr "Gebruiker"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.xml:0
+msgid "Week"
+msgstr "Week"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "You cannot see the timesheets of this employee."
+msgstr "Je kunt de urenstaten van deze werknemer niet zien."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/hr_employee.py:0
+msgid "You do not approve the hours of %s."
+msgstr "Je keurt de uren van %s niet goed."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/week_approve.py:0
+msgid "You do not approve timesheets."
+msgstr "Je keurt geen urenstaten goed."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer.py:0
+#: code:addons/pan_timesheets/models/week.py:0
+msgid "You have no access to timesheets."
+msgstr "Je hebt geen toegang tot urenstaten."
+
+#. module: pan_timesheets
+#: model:mail.template,subject:pan_timesheets.mail_template_employee
+msgid "Your timesheet of {{ ctx.get(\"pan_first\") }} to {{ ctx.get(\"pan_last\") }}"
+msgstr ""
+"Je urenstaat van {{ ctx.get(\"pan_first\") }} tot en met {{ "
+"ctx.get(\"pan_last\") }}"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "days after the end"
+msgstr "dagen na het einde"
+
+#. module: pan_timesheets
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
+msgid "minutes"
+msgstr "minuten"

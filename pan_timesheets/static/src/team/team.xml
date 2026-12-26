@@ -5,7 +5,7 @@
     <t t-name="pan_timesheets.Team">
         <Layout display="{ controlPanel: {} }" className="'pan_team'">
             <t t-set-slot="control-panel-always-buttons">
-                <button class="pan_approve_all btn btn-primary" t-att-disabled="state.isBusy or !chosen.length" t-on-click="() => this.approve(this.chosen)">
+                <button class="pan_approve_all btn text-nowrap btn-primary" t-att-disabled="state.isBusy or !chosen.length" t-on-click="() => this.approve(this.chosen)">
                     Approve<t t-if="chosen.length"> (<t t-esc="chosen.length" />)</t>
                 </button>
             </t>
@@ -32,7 +32,7 @@
                         </CheckBox>
                         <button class="pan_open btn btn-link p-0 fw-bold text-truncate" t-on-click="() => this.open(person)" t-esc="person.name" />
                         <div class="ms-auto"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="person.state" /></t></div>
-                        <button t-if="person.waiting" class="pan_approve btn btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
+                        <button t-if="person.waiting" class="pan_approve btn text-nowrap btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
                     </div>
                     <div class="d-flex gap-3">
                         <span><b t-esc="format(person.value, person)" /><span t-if="person.expected !== null" class="text-muted"> / <t t-esc="format(person.expected, person)" /></span></span>
@@ -73,7 +73,7 @@
                         <td class="text-end"><t t-if="person.waiting" t-esc="format(person.open, person)" /></td>
                         <td class="text-center"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="person.state" /></t></td>
                         <td class="text-end">
-                            <button t-if="person.waiting" class="pan_approve btn btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
+                            <button t-if="person.waiting" class="pan_approve btn text-nowrap btn-sm btn-secondary" t-att-disabled="state.isBusy" t-on-click="() => this.approve([person])">Approve</button>
                         </td>
                     </tr>
                 </tbody>

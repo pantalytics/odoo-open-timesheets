@@ -1,0 +1,81 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_timesheets_sale
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 13:26+0000\n"
+"PO-Revision-Date: 2026-12-26 13:26+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_account_analytic_line
+msgid "Analytic Line"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.res_config_settings_view
+msgid "Approved Hours Only"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_res_company
+msgid "Companies"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_analytic_line__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order_line__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.res_config_settings_view
+msgid "Hours that are not approved are not invoiced"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_analytic_line__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_move_line__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order_line__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__pan_invoice_approved
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_config_settings__pan_invoice_approved
+msgid "Invoice Approved Hours Only"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_account_move_line
+msgid "Journal Item"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_sale_order_line
+msgid "Sales Order Line"
+msgstr ""
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/analytic_line.py:0
+msgid "These hours are on invoice %s. Cancel it first."
+msgstr ""

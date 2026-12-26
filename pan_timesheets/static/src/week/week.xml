@@ -18,8 +18,8 @@
     </t>
 
     <t t-name="pan_timesheets.State">
-        <span t-if="state_of === 'approved'" class="badge rounded-pill text-bg-success" t-att-title="approved_by">Approved</span>
-        <span t-elif="state_of === 'partly'" class="badge rounded-pill text-bg-warning" t-att-title="approved_by">Partly Approved</span>
+        <span t-if="state_of === 'approved'" class="badge flex-shrink-0 rounded-pill text-bg-success" t-att-title="approved_by">Approved</span>
+        <span t-elif="state_of === 'partly'" class="badge flex-shrink-0 rounded-pill text-bg-warning" t-att-title="approved_by">Partly Approved</span>
     </t>
 
     <t t-name="pan_timesheets.Cell">
@@ -93,11 +93,11 @@
         <Layout display="{ controlPanel: {} }" className="'pan_week'">
             <t t-set-slot="control-panel-always-buttons">
                 <t t-if="week.employee">
-                    <button t-if="week.can_approve and week.waiting" class="pan_approve btn btn-primary" t-att-disabled="state.isBusy" t-on-click="approve">Approve</button>
-                    <button t-if="canReopen" class="pan_reopen btn btn-secondary" t-att-disabled="state.isBusy" t-on-click="reopen">Reopen</button>
+                    <button t-if="week.can_approve and week.waiting" class="pan_approve btn text-nowrap btn-primary" t-att-disabled="state.isBusy" t-on-click="approve">Approve</button>
+                    <button t-if="canReopen" class="pan_reopen btn text-nowrap btn-secondary" t-att-disabled="state.isBusy" t-on-click="reopen">Reopen</button>
                     <t t-if="canEdit">
-                        <button class="pan_add btn" t-att-class="week.can_approve ? 'btn-secondary' : 'btn-primary'" t-on-click="addLine">Add a Line</button>
-                        <button class="pan_copy btn btn-secondary" t-att-disabled="state.isBusy" t-on-click="copyLastWeek">Copy Last Week</button>
+                        <button class="pan_add btn text-nowrap" t-att-class="week.can_approve ? 'btn-secondary' : 'btn-primary'" t-on-click="addLine">Add a Line</button>
+                        <button class="pan_copy btn text-nowrap btn-secondary" t-att-disabled="state.isBusy" t-on-click="copyLastWeek">Copy Last Week</button>
                     </t>
                 </t>
             </t>

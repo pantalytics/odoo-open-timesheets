@@ -12,6 +12,7 @@ import {
     onRpc,
     patchWithCleanup,
 } from "@web/../tests/web_test_helpers";
+import { browser } from "@web/core/browser/browser";
 import { ConnectionLostError } from "@web/core/network/rpc";
 import { session } from "@web/session";
 import { WebClient } from "@web/webclient/webclient";
@@ -94,8 +95,9 @@ beforeEach(() => {
     });
 });
 
-async function open() {
+async function open(prepare = () => {}) {
     await mountWithCleanup(WebClient);
+    prepare();
     await getService("action").doAction({ type: "ir.actions.client", tag: "pan_timesheets.week" });
     await animationFrame();
 }
@@ -204,13 +206,16 @@ test("somebody else was first", async () => {
 test.tags("desktop");
 test("without a connection the hours stay on the screen", async () => {
     expect.errors(1);
-    await open();
     let isLost = true;
-    onRpc("pan.timesheet.week", "save_cell", () => {
-        if (isLost) {
-            throw new ConnectionLostError("/");
-        }
-    });
+    await open(() =>
+        patchWithCleanup(getService("orm"), {
+            call(model, method) {
+                return isLost && method === "save_cell"
+                    ? Promise.reject(new ConnectionLostError("/"))
+                    : super.call(...arguments);
+            },
+        })
+    );
     await type(1, 2, "6");
     await animationFrame();
     expect(field(1, 2)).toHaveValue("6");
@@ -276,6 +281,9 @@ test.tags("desktop");
 test("the timer: starts, counts, asks after a long time and stops", async () => {
     const running = { id: 7, project: PROJECT, task: DESIGN, name: "", seconds: 0 };
     let ask = false;
+    // Hoot moves its timers on, not this clock.
+    let clock = 5000;
+    patchWithCleanup(browser, { performance: { now: () => clock } });
     onRpc("pan.timesheet.timer", "start_timer", ({ args }) => {
         expect.step(`start ${args}`);
         return { timer: running, changed: false, ask: false };
@@ -291,7 +299,8 @@ test("the timer: starts, counts, asks after a long time and stops", async () => 
     await open();
     await contains(".pan_week_row:eq(1) .pan_row_timer", { visible: false }).click();
     expect.verifySteps(["start 1,11,false,false"]);
-    await advanceTime(65000);
+    clock += 65000;
+    await advanceTime(1000);
     await animationFrame();
     expect(".pan_timer_toggle").toHaveText("0:01:05");
     ask = true;

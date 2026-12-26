@@ -114,8 +114,8 @@ export class TimesheetTeam extends Component {
                 );
             }
         } finally {
-            this.state.isBusy = false;
-            await this.load(first);
+            // Busy until the new state is there: approving the old one again would only be refused.
+            await this.load(first).finally(() => (this.state.isBusy = false));
         }
     }
 }
