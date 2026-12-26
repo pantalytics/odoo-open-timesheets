@@ -103,12 +103,17 @@ class ResourceCalendar(models.Model):
                 for day in days_between(first, last):
                     hours[day] = self.hours_per_day
                 for begin, end, leave in leaves[resource.id]:
-                    end = max(begin, end - timedelta(microseconds=1))
-                    days = days_between(begin.date(), end.date())
-                    off = self.hours_per_day
-                    if len(days) == 1:
-                        off = leave._pan_get_hours_off(off)
+                    last_moment = max(begin, end - timedelta(microseconds=1))
+                    days = days_between(begin.date(), last_moment.date())
                     for day in days:
+                        midnight, following = (
+                            zone.localize(datetime.combine(d, time.min))
+                            for d in (day, day + timedelta(days=1))
+                        )
+                        part = min(end, following) - max(begin, midnight)
+                        off = leave._pan_get_hours_off(
+                            self.hours_per_day, part.total_seconds() / 3600, len(days)
+                        )
                         hours[day] = max(0, hours[day] - off)
             return result
         # Without the resources: Odoo looks at the working hours these have today.
@@ -170,10 +175,13 @@ class ResourceCalendar(models.Model):
 class ResourceCalendarLeaves(models.Model):
     _inherit = "resource.calendar.leaves"
 
-    def _pan_get_hours_off(self, per_day):
-        """What time off within one day takes from a day with flexible hours: that day, or what the request says."""
+    def _pan_get_hours_off(self, per_day, hours, days):
+        """What time off takes from a day with flexible hours: what the request says, or without one, as a closing day,
+        as long as it lasts that day."""
         self.ensure_one()
         request = self.holiday_id if "holiday_id" in self else None
-        if request and (request.request_unit_half or request.request_unit_hours):
+        if not request:
+            return min(per_day, hours)
+        if days == 1 and (request.request_unit_half or request.request_unit_hours):
             return request.number_of_hours
         return per_day

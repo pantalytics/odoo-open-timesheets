@@ -147,6 +147,21 @@ class TestContract(TimesheetCase):
         self.assertEqual(sum(hours.values()), 40)
         self.assertEqual(hours, dict.fromkeys([MON, TUE, WED, THU, FRI], 8))
 
+    def test_flexible_closing_hours(self):
+        """C12: a closing day of some hours takes those hours off a flexible day."""
+        self.ann.resource_calendar_id = self.make_flexible()
+        for start, stop in (("07 12:00", "07 16:00"), ("08 07:00", "08 16:00")):
+            self.env["resource.calendar.leaves"].create(
+                {
+                    "name": "Closed",
+                    "company_id": self.company.id,
+                    "date_from": f"2030-01-{start}:00",
+                    "date_to": f"2030-01-{stop}:00",
+                }
+            )
+        hours = self.ann._pan_expected_hours(MON, SUN, fill=False)[self.ann.id]
+        self.assertEqual((hours[MON], hours[TUE], hours[WED]), (4, 0, 8))
+
     def test_flexible_day_off(self):
         """C10: a day off takes a day, also from the week."""
         self.ann.resource_calendar_id = self.make_flexible(7, 21)

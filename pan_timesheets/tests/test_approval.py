@@ -323,6 +323,11 @@ class TestApproval(TimesheetCase):
         with self.assertRaises(ValidationError) as refused, self.env.cr.savepoint():
             self.ann.pan_timesheet_approver_id = self.bob.user_id
         self.assertIn("Bob needs the right", str(refused.exception))
+        other = self.env["res.company"].create({"name": "Other"})
+        olga = self.make_user("Olga", APPROVER, other)
+        with self.assertRaises(ValidationError) as refused, self.env.cr.savepoint():
+            self.ann.pan_timesheet_approver_id = olga
+        self.assertIn("Olga has no access to Time Company", str(refused.exception))
 
     def test_missing(self):
         """A20: who wrote less than the contract up to today. Today is Friday."""

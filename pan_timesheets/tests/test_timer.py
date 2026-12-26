@@ -270,13 +270,24 @@ class TestTimer(TimesheetCase):
         """X03: the hours of running timers are written, one that cannot be is no reason to stop."""
         self.start()
         self.env["pan.timesheet.timer"].with_user(self.bob.user_id).start_timer()
+        other = self.env["res.company"].create({"name": "Other"})
+        other.internal_project_id = False
+        olga = self.make_person("Olga", company_id=other.id)
+        self.env["pan.timesheet.timer"].with_user(olga.user_id).with_context(
+            allowed_company_ids=other.ids
+        ).start_timer()
         with (
             self.at("11 10:00:00"),
             mute_logger("odoo.addons.pan_timesheets.hooks"),
         ):
             uninstall_hook(self.env)
         self.assertEqual(self.hours(self.ann, FRI), [1])
-        self.assertEqual(self.hours(self.bob, FRI), [])
+        self.assertEqual(self.hours(olga, FRI), [])
+        # Without a project: on that of the company itself, which nobody pays for.
+        line = self.Line.search([("employee_id", "=", self.bob.id)])
+        self.assertEqual((line.unit_amount, line.date), (1, FRI))
+        self.assertEqual(line.project_id, self.company.internal_project_id)
+        self.assertEqual(line.name, "Timer without a project")
 
     def test_uninstall_forgotten(self):
         """X11: how long somebody worked with a forgotten timer is not known: 0 hours, with when it started."""

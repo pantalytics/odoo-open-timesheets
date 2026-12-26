@@ -258,11 +258,14 @@ class TimesheetTimer(models.Model):
         self.ensure_one()
         timer = self.sudo()
         project, task = timer._get_place()
+        name = timer.name
+        if not project and uninstall:
+            project = timer.employee_id.company_id.internal_project_id
+            name = name or self.env._("Timer without a project")
         if not project:
             raise UserError(
                 self.env._("Choose a project first. The timer keeps running.")
             )
-        name = timer.name
         if uninstall and timer._get_seconds() > ASK_AFTER * 3600:
             hours = 0
             started = self.env._(

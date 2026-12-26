@@ -24,7 +24,7 @@ class HrEmployee(models.Model):
         "right. Otherwise the Timesheets Administrators do.",
     )
 
-    @api.constrains("pan_timesheet_approver_id")
+    @api.constrains("pan_timesheet_approver_id", "company_id")
     def _check_pan_timesheet_approver_id(self):
         for employee in self:
             user = employee.pan_timesheet_approver_id
@@ -33,6 +33,15 @@ class HrEmployee(models.Model):
                     self.env._(
                         "%s needs the right User: all timesheets to approve hours.",
                         user.name,
+                    )
+                )
+            if user and employee.company_id not in user.sudo().company_ids:
+                raise ValidationError(
+                    self.env._(
+                        "%(user)s has no access to %(company)s, the company of %(employee)s.",
+                        user=user.name,
+                        company=employee.company_id.name,
+                        employee=employee.name,
                     )
                 )
 
