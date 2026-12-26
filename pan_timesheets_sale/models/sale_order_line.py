@@ -1,89 +1,125 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from collections import defaultdict
+
 from odoo import api, models
 from odoo.fields import Domain
 
 
 class SaleOrderLine(models.Model):
+    """With the option on, an order item behaves as in Odoo if the open hours did not exist. Hours that were invoiced
+    already are the exception: open or not, they count up to what they were invoiced for, so that the order never asks
+    for that money back. The table of cases is in docs/DESIGN.md, and in tests/test_rule.py."""
+
     _inherit = "sale.order.line"
+
+    def _pan_is_approved_only(self):
+        """Whether only the approved hours of this item are invoiced."""
+        return bool(
+            self.company_id.pan_invoice_approved
+            and self.qty_delivered_method == "timesheet"
+            and self.product_id.invoice_policy == "delivery"
+        )
+
+    def _pan_approved_domain(self):
+        """The first half of the rule: open hours do not exist for these items."""
+        items = self.filtered(lambda item: item._pan_is_approved_only())
+        if not items:
+            return []
+        return list(
+            Domain("so_line", "not in", items.ids)
+            | Domain("pan_approval_state", "=", "approved")
+        )
+
+    def _timesheet_compute_delivered_quantity_domain(self):
+        domain = super()._timesheet_compute_delivered_quantity_domain()
+        return [*domain, *self._pan_approved_domain()]
 
     @api.depends(
         "company_id.pan_invoice_approved",
         "qty_invoiced",
         "analytic_line_ids.pan_approval_state",
         "analytic_line_ids.timesheet_invoice_id.state",
-        "analytic_line_ids.timesheet_invoice_id.payment_state",
+        "analytic_line_ids.pan_earlier_invoice_ids.state",
     )
     def _compute_qty_delivered(self):
         super()._compute_qty_delivered()
 
     def _prepare_qty_delivered(self):
-        """Never less than what was invoiced, as long as there are hours for it: a credit note for a part takes the
-        link to the invoice off all of the hours, and the order would credit them a second time."""
+        """The second half: open hours that were invoiced fill what the approved ones leave of the invoices."""
         delivered = super()._prepare_qty_delivered()
-        short = self.filtered(
-            lambda item: (
-                item.qty_delivered_method == "timesheet"
-                and item._pan_is_approved_only()
-                and item.qty_invoiced_at_date > delivered[item]
-            )
-        )
-        if short:
-            domain = super()._timesheet_compute_delivered_quantity_domain()
-            worked = short.sudo()._get_delivered_quantity_by_analytic(domain)
-            for item in short:
-                hours = worked.get(item.id or item._origin.id, 0)
-                delivered[item] = max(
-                    delivered[item], min(hours, item.qty_invoiced_at_date)
-                )
+        items = self.filtered(lambda item: item._pan_is_approved_only())
+        opened = items._pan_get_invoiced("open")
+        if opened:
+            hours = items._pan_add_up(opened)
+            approved = items._pan_add_up(opened.so_line._pan_get_invoiced("approved"))
+            for item in items:
+                key = item.id or item._origin.id
+                left = max(0, item.qty_invoiced_at_date - approved[key])
+                delivered[item] += min(hours[key], left)
         return delivered
 
-    def _recompute_qty_to_invoice(self, start_date, end_date):
-        """Of the hours of a period never more than what is left: those of an invoice that was cancelled and posted
-        again after they were opened are not linked to it any more."""
-        super()._recompute_qty_to_invoice(start_date, end_date)
-        for item in self:
-            if (
-                item.qty_delivered_method == "timesheet"
-                and item._pan_is_approved_only()
-            ):
-                left = max(0, item.qty_delivered - item.qty_invoiced)
-                if item.qty_to_invoice > left:
-                    status = item.invoice_status
-                    item.qty_to_invoice = left
-                    item.invoice_status = status
-
-    def _pan_is_approved_only(self):
-        """Whether only the approved hours of this item are invoiced."""
-        return bool(
-            self.company_id.pan_invoice_approved
-            and self.product_id.invoice_policy == "delivery"
-        )
-
-    def _pan_falls_short(self, entries):
-        """Whether the approved hours are enough for what was invoiced, and without these not any more."""
-        self.ensure_one()
-        domain = Domain("project_id", "!=", False) & Domain(self._pan_approved_domain())
-        now, then = (
-            self._get_delivered_quantity_by_analytic(list(d)).get(self.id, 0)
-            for d in (domain, domain & Domain("id", "not in", entries.ids))
-        )
-        invoiced = self.qty_invoiced
-        return then < invoiced - 0.0001 and now >= invoiced - 0.0001
-
-    def _timesheet_compute_delivered_quantity_domain(self):
+    def _pan_get_invoiced(self, state):
+        """The hours of these items in this state that are on an invoice that counts."""
+        lines = self.env["account.analytic.line"].sudo()
+        if not self.ids:
+            return lines
         domain = super()._timesheet_compute_delivered_quantity_domain()
-        return [*domain, *self._pan_approved_domain()]
+        return lines.search(
+            Domain(domain)
+            & Domain("so_line", "in", self.ids)
+            & Domain("pan_approval_state", "=", state)
+            & (
+                Domain("timesheet_invoice_id", "!=", False)
+                | Domain("pan_earlier_invoice_ids", "!=", False)
+            )
+        )._pan_get_on_invoice()
 
-    def _pan_approved_domain(self):
-        """Which hours count for these items. In a company that wants it the approved ones, and those that were
-        invoiced before: without them an order would ask for its money back."""
-        companies = self.company_id.filtered("pan_invoice_approved")
-        if not companies:
-            return []
-        return list(
-            Domain("so_line.company_id", "not in", companies.ids)
-            | Domain("so_line.product_id.invoice_policy", "!=", "delivery")
-            | Domain("pan_approval_state", "=", "approved")
-            | self.env["account.analytic.line"]._pan_billed_domain()
+    def _pan_add_up(self, lines):
+        """The quantity of these hours by item, in the unit of the item."""
+        if not lines:
+            return defaultdict(float)
+        return self.sudo()._get_delivered_quantity_by_analytic(
+            [("id", "in", lines.ids)]
         )
+
+    def _pan_get_invoices(self):
+        """The invoices of this item that count, as in Odoo's invoiced quantity, and for how much after their credit
+        notes: ``{invoice: quantity}``."""
+        invoices, credited = defaultdict(float), defaultdict(float)
+        for line in self.sudo().invoice_lines:
+            move = line.move_id
+            if move.state == "cancel" and move.payment_state != "invoicing_legacy":
+                continue
+            quantity = line.product_uom_id._compute_quantity(
+                line.quantity, self.product_uom_id, round=False
+            )
+            if move.move_type == "out_invoice":
+                invoices[move] += quantity
+            elif move.move_type == "out_refund":
+                credited[move.reversed_entry_id] += quantity
+        return {move: invoices[move] - credited[move] for move in invoices}
+
+    def _recompute_qty_to_invoice(self, start_date, end_date):
+        """What the wizard invoices. Odoo adds up the hours without a link to an invoice. Some of those are on an invoice
+        all the same: it was cancelled, the hours were opened, and it was posted again. They are not invoiced twice."""
+        super()._recompute_qty_to_invoice(start_date, end_date)
+        items = self.filtered(lambda item: item._pan_is_approved_only())
+        if not items:
+            return
+        domain = Domain(items._timesheet_compute_delivered_quantity_domain())
+        domain &= Domain("so_line", "in", items.ids)
+        if start_date:
+            domain &= Domain("date", ">=", start_date)
+        if end_date:
+            domain &= Domain("date", "<=", end_date)
+        lines = self.env["account.analytic.line"].sudo().search(domain)
+        new = items._pan_add_up(lines - lines._pan_get_on_invoice())
+        for item in items:
+            most = item.qty_delivered - item.qty_invoiced
+            if new[item.id] or start_date or end_date:
+                most = max(most, new[item.id])
+            if item.qty_to_invoice > most:
+                status = item.invoice_status
+                item.qty_to_invoice = most
+                item.invoice_status = status

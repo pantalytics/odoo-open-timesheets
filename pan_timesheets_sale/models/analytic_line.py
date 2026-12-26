@@ -1,11 +1,12 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-from odoo import api, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Domain
 
 SALES = {"so_line", "is_so_line_edited"}
 LINK = "timesheet_invoice_id"
+EARLIER = "pan_earlier_invoice_ids"
 # With another value of these the hours are not those of the cancelled invoice any more.
 WORK = {"unit_amount", "date", "employee_id", "project_id", "task_id", "so_line"}
 
@@ -13,10 +14,24 @@ WORK = {"unit_amount", "date", "employee_id", "project_id", "task_id", "so_line"
 class AccountAnalyticLine(models.Model):
     _inherit = "account.analytic.line"
 
+    # Odoo takes the link away with a credit note, also one for a part, and we do when hours are opened again. Which
+    # hours an invoice was made of is still a fact then, and not something to work out of quantities.
+    pan_earlier_invoice_ids = fields.Many2many(
+        "account.move",
+        "pan_timesheet_earlier_invoice",
+        "line_id",
+        "invoice_id",
+        "Earlier Invoices",
+        readonly=True,
+        copy=False,
+        groups="account.group_account_invoice",
+        export_string_translation=False,
+    )
+
     # The link to the invoice: Odoo makes it with superuser rights, and only hides it on the screen
 
     def _check_can_write(self, values):
-        if LINK in values and not self.env.su:
+        if {LINK, EARLIER} & set(values) and not self.env.su:
             self._pan_raise_link()
         return super()._check_can_write(values)
 
@@ -24,17 +39,31 @@ class AccountAnalyticLine(models.Model):
     def create(self, vals_list):
         lines = super().create(vals_list)
         # The records, as it can come from a default in the context: that is never Odoo's, superuser rights or not.
-        if not self.env.su or self.env.context.get(f"default_{LINK}"):
-            if lines.sudo()[LINK]:
+        defaults = {f"default_{LINK}", f"default_{EARLIER}"} & set(self.env.context)
+        if not self.env.su or defaults:
+            if lines.sudo()[LINK] or lines.sudo()[EARLIER]:
                 self._pan_raise_link()
         return lines
 
     def write(self, vals):
-        changes = WORK & set(vals)
+        linked = {}
+        if LINK in vals:
+            linked = self.sudo().filtered(LINK).grouped(LINK)
         result = super().write(vals)
-        if changes:
+        for invoice, lines in linked.items():
+            if invoice.id != vals[LINK]:
+                lines.write({EARLIER: [(4, invoice.id)]})
+        if WORK & set(vals):
             self._pan_forget_invoice()
         return result
+
+    def _compute_so_line(self):
+        """Another item, because the task or the project got one: the cancelled invoice of the item before is not of
+        this one."""
+        before = {line: line.so_line for line in self.sudo() if line.id and line[LINK]}
+        super()._compute_so_line()
+        moved = [line.id for line, item in before.items() if line.so_line != item]
+        self.browse(moved)._pan_forget_invoice()
 
     def _pan_raise_link(self):
         raise AccessError(
@@ -42,13 +71,15 @@ class AccountAnalyticLine(models.Model):
         )
 
     def _pan_forget_invoice(self):
-        """Take the link to an invoice that does not count off these: it would count again when that invoice is posted
-        after all, with hours that nobody approved. The order item stays what it was."""
-        lines = self.sudo().filtered(LINK)
-        lines -= lines.filtered_domain(self._pan_billed_domain())
-        lines = lines.filtered(lambda line: line.so_line._pan_is_approved_only())
-        with self.env.protecting([self._fields["so_line"]], lines):
-            lines.write({LINK: False})
+        """Take the link to an invoice that does not count off these: it would lock and bill them again when that
+        invoice is posted after all. The order item stays what it was."""
+        lines = self.sudo().filtered(
+            lambda line: line[LINK] and line.so_line._pan_is_approved_only()
+        )
+        lines -= lines._pan_get_linked()
+        if lines:
+            with self.env.protecting([self._fields["so_line"]], lines):
+                lines.write({LINK: False})
 
     def _pan_reopen(self):
         lines = super()._pan_reopen()
@@ -60,53 +91,73 @@ class AccountAnalyticLine(models.Model):
         """Which order item pays is for Sales, also after the approval. An invoice is linked with superuser rights."""
         names = super()._pan_unlocked_fields()
         if self.env.su:
-            names |= SALES | {LINK}
+            names |= SALES | {LINK, EARLIER}
         elif self.env.user.has_group("sales_team.group_sale_salesman"):
             names |= SALES
         return names
 
-    @api.model
-    def _pan_billed_domain(self):
-        """Hours on an invoice that counts: not a cancelled or a reversed one."""
-        return (
-            Domain("timesheet_invoice_id", "!=", False)
-            & Domain("timesheet_invoice_id.payment_state", "!=", "reversed")
-            & (
-                Domain("timesheet_invoice_id.state", "!=", "cancel")
-                | Domain("timesheet_invoice_id.payment_state", "=", "invoicing_legacy")
+    # On an invoice that counts: not cancelled, and with the order item of these hours on it
+
+    def _pan_get_linked(self):
+        """Those that are linked to it."""
+        return self._pan_filter_invoiced(lambda line, invoices: line[LINK] in invoices)
+
+    def _pan_get_on_invoice(self):
+        """Those, and the ones that were, as long as not all of it is credited."""
+        return self._pan_filter_invoiced(
+            lambda line, invoices: (
+                line[LINK] in invoices
+                or any(invoices.get(move, 0) > 0.0001 for move in line[EARLIER])
             )
         )
 
-    def _pan_get_used(self):
-        return super()._pan_get_used() | self._pan_get_billed()
-
-    def _pan_get_billed(self):
-        """The approved hours that an invoice counts on. A credit note for a part takes the link to the invoice off all
-        of them, so there the quantity on the order item says it."""
+    def _pan_filter_invoiced(self, check):
         lines = self.sudo()
-        billed = lines.filtered_domain(self._pan_billed_domain())
-        for item, entries in (lines - billed).grouped("so_line").items():
-            if item._pan_is_approved_only() and item._pan_falls_short(entries):
-                billed |= entries
-        return self.browse(billed.ids)
+        found = lines.browse()
+        for item, entries in lines.grouped("so_line").items():
+            invoices = item._pan_get_invoices() if item else {}
+            if invoices:
+                found |= entries.filtered(
+                    lambda line, invoices=invoices: check(line, invoices)
+                )
+        return found
+
+    def _pan_get_billing(self):
+        """The invoices that count on these approved hours: ``{line id: invoices}``. After a credit note for a part
+        hours can be opened as long as the others are enough for the rest of the invoice."""
+        linked = self._pan_get_linked()
+        result = {line.id: line[LINK] for line in linked}
+        for item, lines in (self.sudo() - linked).grouped("so_line").items():
+            if not item._pan_is_approved_only():
+                continue
+            approved = item._pan_get_invoiced("approved")
+            for invoice, quantity in item._pan_get_invoices().items():
+                made_of = approved.filtered(
+                    lambda line, invoice=invoice: invoice in line[LINK] | line[EARLIER]
+                )
+                mine = made_of & lines
+                left = item._pan_add_up(made_of - mine)[item.id]
+                if mine and left < quantity - 0.0001:
+                    for line in mine:
+                        result[line.id] = result.get(line.id, invoice) | invoice
+        return result
+
+    def _pan_get_used(self):
+        return super()._pan_get_used() | self.browse(self._pan_get_billing())
 
     def _pan_get_lock_reasons(self):
         """Also of open hours: those that were invoiced before the option was turned on are Odoo's to lock."""
         reasons = super()._pan_get_lock_reasons()
-        billed = self.sudo().filtered_domain(self._pan_billed_domain())
-        billed |= self.browse(reasons)._pan_get_billed()
-        return reasons | dict.fromkeys(billed.ids, self.env._("Invoiced"))
+        billed = [
+            *self._pan_get_linked().ids,
+            *self.browse(reasons)._pan_get_billing(),
+        ]
+        return reasons | dict.fromkeys(billed, self.env._("Invoiced"))
 
     def _pan_check_reopen(self):
-        billed = self._pan_get_billed().sudo()
-        if billed:
-            invoices = billed.timesheet_invoice_id or (
-                billed.so_line.invoice_lines.move_id.filtered(
-                    lambda move: (
-                        move.move_type == "out_invoice" and move.state != "cancel"
-                    )
-                )
-            )
+        billing = self._pan_get_billing()
+        if billing:
+            invoices = self.env["account.move"].sudo().union(*billing.values())
             raise UserError(
                 self.env._(
                     "These hours are on invoice %s. Cancel it first.",
@@ -114,3 +165,14 @@ class AccountAnalyticLine(models.Model):
                 )
             )
         super()._pan_check_reopen()
+
+    @api.model
+    def _pan_waiting_domain(self):
+        """Open hours that no invoice has: of a cancelled one they wait again."""
+        return Domain("pan_approval_state", "=", "open") & (
+            Domain(LINK, "=", False)
+            | (
+                Domain(f"{LINK}.state", "=", "cancel")
+                & Domain(f"{LINK}.payment_state", "!=", "invoicing_legacy")
+            )
+        )

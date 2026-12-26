@@ -14,6 +14,7 @@
         "views/res_config_settings_views.xml",
         "views/sale_order_views.xml",
     ],
+    "post_init_hook": "post_init_hook",
     "uninstall_hook": "uninstall_hook",
     "auto_install": True,
     "installable": True,

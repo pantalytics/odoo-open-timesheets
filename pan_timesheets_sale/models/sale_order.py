@@ -30,9 +30,9 @@ class SaleOrder(models.Model):
         return (
             Domain("so_line.order_id", "in", orders.ids)
             & Domain("project_id", "!=", False)
+            & Domain("so_line.qty_delivered_method", "=", "timesheet")
             & Domain("so_line.product_id.invoice_policy", "=", "delivery")
-            & Domain("pan_approval_state", "=", "open")
-            & Domain("timesheet_invoice_id", "=", False)
+            & self.env["account.analytic.line"]._pan_waiting_domain()
         )
 
     def _compute_pan_to_approve(self):

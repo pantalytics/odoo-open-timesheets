@@ -89,6 +89,21 @@ class TestMoney(SaleCase):
             self.Line.sudo().with_context(**default).create(
                 {**values, "employee_id": self.employee_user.id}
             )
+        earlier = {"pan_earlier_invoice_ids": [(4, invoice.id)]}
+        for user in (self.worker, self.boss, self.all_rights):
+            Line = self.Line.with_user(user)
+            for attempt in (
+                lambda Line=Line: Line.browse(self.two.id).write(earlier),
+                lambda Line=Line: Line.create(
+                    {**values, "employee_id": self.employee_user.id, **earlier}
+                ),
+            ):
+                with (
+                    self.subTest(earlier=user.login),
+                    self.assertRaises(AccessError),
+                    self.env.cr.savepoint(),
+                ):
+                    attempt()
         self.assertEqual(self.numbers(), (3, 3, 0))
 
     def test_other_fields_by_hand(self):

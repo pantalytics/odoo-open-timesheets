@@ -2,4 +2,5 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from . import test_dutch
 from . import test_money
+from . import test_rule
 from . import test_sale
