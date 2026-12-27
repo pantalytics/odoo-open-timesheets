@@ -27,6 +27,11 @@ not proven, so do not count on it.
 - **Reminders** by mail, each week or month, to who misses hours and to who has
   hours to approve. Off until you turn them on.
 - With Sales: invoice approved hours only, per company.
+- With Sales: billable hours of the month against a target per employee, in My
+  Week. Off until you turn it on.
+- A leaderboard next to it, also off. Ranking colleagues is sensitive in Europe:
+  ask your works council or privacy officer first. It shows name, picture and
+  hours; while it is off nothing about others leaves the server.
 - In English and Dutch.
 
 ## Modules
@@ -34,7 +39,7 @@ not proven, so do not count on it.
 | Module | What | Needs |
 |---|---|---|
 | `pan_timesheets` | The app | `hr_timesheet` |
-| `pan_timesheets_sale` | Invoice approved hours only; installs itself with `sale_timesheet` | `pan_timesheets`, `sale_timesheet` |
+| `pan_timesheets_sale` | Invoice approved hours only, billing rate and leaderboard; installs itself with `sale_timesheet` | `pan_timesheets`, `sale_timesheet` |
 
 ## Installing
 
@@ -72,6 +77,7 @@ Odoo's own rights of Timesheets, nothing new to give out.
 | `tools/ci_test.sh` | Installs the modules in fresh databases, runs their tests and uninstalls them. Needs Docker |
 | `tools/ci_version_bump.sh` | Fails when a module changed and its version did not go up |
 | `tools/e2e/run.cjs` | Fills in and approves in a browser (Node, Playwright), also on a phone and with two tabs |
+| `tools/e2e/billing.cjs` | The same for the billing rate and the leaderboard |
 | `docs/DESIGN.md` | The goal, the decisions, and where the data of Enterprise goes |
 | `docs/SCENARIOS.md` | What people do with it and what goes wrong, and how each was run |
 

@@ -1,0 +1,41 @@
+// Copyright 2026 Pantalytics B.V.
+// License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+.pan_billing {
+    column-gap: map-get($spacers, 4) !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.pan_billing_picture,
+.pan_leaderboard_picture {
+    width: 1.75rem;
+    height: 1.75rem;
+    object-fit: cover;
+}
+
+.pan_billing_name {
+    max-width: 9rem;
+}
+
+.pan_leaderboard_place {
+    flex: 0 0 1.75rem;
+}
+
+.pan_leaderboard_hours {
+    flex: 0 0 4.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.pan_leaderboard_tip {
+    flex: 0 0 16rem;
+    background: rgba($o-action, 0.08);
+}
+
+@include media-breakpoint-down(md) {
+    .pan_billing_month {
+        width: 100%;
+    }
+    .pan_leaderboard_tip {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+}

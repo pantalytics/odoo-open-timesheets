@@ -194,6 +194,33 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | I24 | Company | Installs this with credited invoices for a period or a lower quantity | Only hours that fit those invoices are marked; an order that is not certain is in the log | must | unit |
 | I25 | Anybody | Does all of this in a random order | The numbers of Odoo after every step; open hours never on a new invoice, approved ones once | must | unit: 4 series on every run, more by hand |
 
+## Billing rate and leaderboard (pan_timesheets_sale)
+
+The checks B21 to B29 are in tools/e2e/billing.cjs.
+
+| Id | Who | What | Expected | Must | How |
+|---|---|---|---|---|---|
+| B01 | Company | Leaves both settings off | Nothing on the screen, nothing sent | must | unit, js, B21 |
+| B02 | Employee | Opens My Week, types hours | Billable and total hours of the month, right after saving too | must | unit, js, B24 |
+| B03 | Employee | Is below or at the target | Percentage red, green from 100; 99.9 is 99 * | must | unit, js |
+| B04 | Employee | Has hours invoiced by time, at a fixed price, on milestones or by hand, and time off | All of those are billable, time off is not; approved or not both count, and the approved part is shown * | must | unit |
+| B05 | Employee | Looks at a week over two months | The month of today, on their own clock, or that of most of its days; the month is named * | must | unit |
+| B06 | Company | Writes days | Target and hours in days | must | unit |
+| B07 | HR officer | Sets the target on the employee, tab Settings | Kept; an employee or approver cannot read or change it; below 0 or above 744 hours is refused | must | unit, B23 |
+| B08 | HR officer | Sets the targets of many at once | One list, only companies that use it | must | unit, B22 |
+| B09 | Employee | Looks at a past month after the target changed | Against the target of now: no history is kept * | | unit |
+| B10 | Approver | Opens the week of an employee | The week, without their billing rate | must | unit |
+| B11 | Company | Turns the indicators off and on again | The leaderboard stays off | must | unit |
+| B12 | Employee | Asks the server for the leaderboard while it is off | Refused, no name or hours of others | must | unit, B25 |
+| B13 | Employee | Opens the leaderboard | By rate or by all hours, with a tip; of others only name, picture and hours * | must | unit, js, B26 |
+| B14 | Employee | Works for two companies, or lost one | Only people of the company of their own employee record, and only while they have access to it | must | unit |
+| B15 | Company | Archives somebody | Not in the leaderboard | | unit |
+| B16 | Employee | Has the same rate as a colleague | By name, the same every time | | unit |
+| B17 | Company | Changes the tips | Another one each day, in the language of the reader; none when the list is empty | | unit, B28 |
+| B18 | Employee | Works with 200 others | No more queries with more people | must | unit. By hand, once, 221 people and 109,000 entries: the week 30 ms more, the leaderboard 45 ms |
+| B19 | Portal user | Calls it | Refused | must | http |
+| B20 | Employee | Uses a phone | Fits, the leaderboard too | must | js, B27 |
+
 ## Around it
 
 | Id | Who | What | Expected | Must | How |
