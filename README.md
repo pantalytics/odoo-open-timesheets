@@ -57,6 +57,10 @@ also OCA/helpdesk and OCA/timesheet.
    one, the manager approves. Whose hours nobody can approve are for the
    Timesheets Administrators.
 
+A module that installs itself does so with the first of its neighbours that you
+install after it is there. When both were installed before an update brought it,
+install it yourself in Apps.
+
 Uninstalling writes the hours of running timers first; a timer that ran for more
 than 10 hours leaves an entry of 0 hours with its start, and one without a
 project goes to the internal project of the company. All hours stay; who approved
