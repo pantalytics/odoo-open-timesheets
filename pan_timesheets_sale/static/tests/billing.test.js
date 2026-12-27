@@ -103,7 +103,7 @@ test("the first three open everybody, once, by rate or by all hours, with a tip"
     billing.top = [BOB, ANN];
     const wait = new Deferred();
     onRpc("pan.timesheet.week", "get_leaderboard", async ({ args }) => {
-        asked.push(args[0]);
+        asked.push(args);
         await wait;
         return {
             month: "2030-01-01",
@@ -120,7 +120,7 @@ test("the first three open everybody, once, by rate or by all hours, with a tip"
     wait.resolve();
     await animationFrame();
     await animationFrame();
-    expect(asked).toEqual([DAYS[0]]);
+    expect(asked).toEqual([["2030-01-01", "month"]]);
     expect(".modal-title").toHaveText("Leaderboard, January 2030");
     expect(queryAllTexts(".pan_leaderboard_hours")).toEqual(["90:00", "62:30"]);
     expect(queryAllTexts(".pan_leaderboard_percent")).toEqual(["52%"]);
