@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo noupdate="1">
+    <record id="tip_1" model="pan.timesheet.tip">
+        <field name="text">Write your hours at the end of the day. Tomorrow you remember less of them.</field>
+    </record>
+    <record id="tip_2" model="pan.timesheet.tip">
+        <field name="text">Start the timer when you start the task. Rounding from memory costs time.</field>
+    </record>
+    <record id="tip_3" model="pan.timesheet.tip">
+        <field name="text">One line per task tells a customer more than one line per day.</field>
+    </record>
+    <record id="tip_4" model="pan.timesheet.tip">
+        <field name="text">A short description now saves a question about the invoice later.</field>
+    </record>
+    <record id="tip_5" model="pan.timesheet.tip">
+        <field name="text">Did you call a customer? Those minutes count too.</field>
+    </record>
+    <record id="tip_6" model="pan.timesheet.tip">
+        <field name="text">Check on Friday that every day of the week is filled in.</field>
+    </record>
+    <record id="tip_7" model="pan.timesheet.tip">
+        <field name="text">Hours on the right task show whether the next quotation is realistic.</field>
+    </record>
+    <record id="tip_8" model="pan.timesheet.tip">
+        <field name="text">Is a task taking longer than planned? Say so before the hours are used up.</field>
+    </record>
+    <record id="tip_9" model="pan.timesheet.tip">
+        <field name="text">Work without a sales order item is not billable. Check the task first.</field>
+    </record>
+    <record id="tip_10" model="pan.timesheet.tip">
+        <field name="text">Internal work matters too. Write it down where it belongs.</field>
+    </record>
+</odoo>

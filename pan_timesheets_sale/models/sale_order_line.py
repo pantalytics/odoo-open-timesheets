@@ -126,6 +126,10 @@ class SaleOrderLine(models.Model):
         domain = Domain(items._timesheet_compute_delivered_quantity_domain())
         domain &= Domain("so_line", "in", items.ids)
         lines = self.env["account.analytic.line"].sudo().search(domain)
+        within = lines.filtered_domain(
+            self._pan_period_domain([], start_date, end_date)
+        )
+        unlinked = items._pan_add_up(within - within._pan_get_on_whole_invoice())
         lines -= lines._pan_get_on_invoice()
         everywhere = items._pan_add_up(lines)
         period = bool(start_date or end_date)
@@ -133,11 +137,14 @@ class SaleOrderLine(models.Model):
         new = items._pan_add_up(lines)
         for item in items:
             most = item.qty_delivered - item.qty_invoiced
-            if period and not item._pan_has_credit():
+            has_credit = item._pan_has_credit()
+            if period and not has_credit:
                 # New hours of other days are for another invoice. After a credit note Odoo looks at the total only.
                 most -= everywhere[item.id] - new[item.id]
             if new[item.id] or period:
                 most = max(most, new[item.id])
+            if has_credit and (period or unlinked[item.id]):
+                most = min(most, max(0, unlinked[item.id]))
             if item.qty_to_invoice > most:
                 status = item.invoice_status
                 item.qty_to_invoice = most

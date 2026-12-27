@@ -130,6 +130,8 @@ change nothing.
 | 8 | Cancel, invoice again, post the first again | 8, 16, -8 |
 | 8 and 4 | Invoice the period of the 4 | 12, 4, 8 |
 | 8, later 4 | Cancel, open, approve, post again; invoice the period of the 8: nothing | 12, 8, 4 |
+| 8, later 4 | Reverse and Create Invoice, post the new one, invoice the 4 | 12, 12, 0 |
+| 8, later 4 | Cancel, open, approve, post again, Reverse and Create Invoice; invoice the period of the 8: nothing | 12, 8, 4 |
 | 8, later -3 | Invoice before the correction | 5, 8, -3 |
 
 | Open hours that were invoiced | Ours | Odoo, that counts all hours |
@@ -180,6 +182,9 @@ For Migrate. The columns are those of Odoo 19.0. Not built or tried yet: these a
 | `res.company` | `timesheet_mail_employee_allow`, `timesheet_mail_employee_interval`, `timesheet_mail_employee_delay` | `pan_remind_employee`, `pan_remind_employee_interval`, `pan_remind_employee_delay` (1 to 28 days: anything outside becomes the nearest) |
 | | `timesheet_mail_allow`, `timesheet_mail_interval`, `timesheet_mail_delay` | `pan_remind_approver`, `pan_remind_approver_interval`, `pan_remind_approver_delay` |
 | | `timesheet_mail_employee_nextdate`, `timesheet_mail_nextdate` | None: `pan_remind_employee_next` and `pan_remind_approver_next` follow from the three above |
+| `hr.employee` | The monthly billing time target | `pan_billable_target`, in hours, also when the company writes days. The public documentation gives no column name and our list of columns does not have it: Migrate must look up the name and the unit |
+| `res.company` | The switches for the billing rate indicators and leaderboard | `pan_billing_rate`, `pan_billing_leaderboard`. Migrate must look up the names, and whether they are per company or for all |
+| Leaderboard tips | | `pan.timesheet.tip`, `text`: only tips the company wrote itself. Those of Odoo are its text and are not copied |
 | `res.config.settings` | `timesheet_min_duration`, `timesheet_rounding` | `pan_timer_minimum` and `pan_timer_rounding` on every `res.company`. The settings table is temporary: Migrate reads the values where that database keeps them |
 | `hr.timesheet.stop.timer.confirmation.wizard` | `time_spent`, `timesheet_id`, `timesheet_name` | None: a wizard, nothing to keep. Its job is the question when a timer ran for more than 10 hours |
 | `hr_timesheet.merge.wizard` | `date`, `employee_id`, `encoding_uom_id`, `name`, `project_id`, `task_id`, `timesheet_ids`, `unit_amount` | None: a wizard, nothing to keep. Merging is not here: a timer adds to the entry of that day by itself, and the list behind a cell changes and deletes the rest |

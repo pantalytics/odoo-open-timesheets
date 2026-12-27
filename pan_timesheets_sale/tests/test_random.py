@@ -40,6 +40,9 @@ class TestRandom(RuleCase):
                     ["draft"],
                     [f"credit:{number}={dice.choice([1, 2])}"],
                     [f"cancel:{number}"],
+                    [f"modify:{number}"],
+                    [f"cancel:{number}", f"{again}:{day}", f"repost:{number}"]
+                    + [f"modify:{number}"],
                     [f"cancel:{number}", f"{again}:{day}", f"repost:{number}"],
                     [f"repost:{number}"],
                     [f"{again}:{day}"],
@@ -51,7 +54,7 @@ class TestRandom(RuleCase):
     def try_step(self, step, plain):
         """Whether it can be done now, as far as people can."""
         name, __, value = step.replace(":", "=").partition("=")
-        if name in ("credit", "cancel", "repost"):
+        if name in ("credit", "cancel", "repost", "modify"):
             number = int(value.partition("=")[0])
             if number >= len(self.invoices):
                 return False
@@ -65,6 +68,8 @@ class TestRandom(RuleCase):
                     return False
                 if left < float(value.partition("=")[2]):
                     return False
+            if name == "modify":
+                return self.try_modify(invoice, step, plain)
             if (name == "repost") != (invoice.state == "cancel") and name != "credit":
                 return False
         letter = value.partition("=")[0]
@@ -93,6 +98,16 @@ class TestRandom(RuleCase):
         except UserError:
             self.env.invalidate_all()
             return False
+        return True
+
+    def try_modify(self, invoice, step, plain):
+        """Odoo offers it for an invoice that is posted; here without a credit note yet."""
+        if invoice.state != "posted" or invoice.move_type != "out_invoice":
+            return False
+        if invoice.reversal_move_ids:
+            return False
+        self.do(step, plain)
+        self.env.flush_all()
         return True
 
     def test_all_approved(self):

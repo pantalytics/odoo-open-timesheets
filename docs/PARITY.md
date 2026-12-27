@@ -24,7 +24,7 @@ public pages only. `there`, `partly`, `missing`, `not doing`. Every `there` has 
 | Reminders to employees and approvers | there | |
 | Invoice all or approved hours only | there | |
 | Another sales order item on an entry | there | Odoo's own |
-| Billing rate target, indicator and leaderboard, with tips | missing | To build: `pan_timesheets_sale` |
+| Billing rate target, indicator and leaderboard, with tips | there | `pan_timesheets_sale`, both off until a company turns them on |
 | Several entries at once from the calendar | missing | To build |
 | Merge entries | missing | To build |
 | Time off as entries | there | Odoo's own |
@@ -42,3 +42,6 @@ public pages only. `there`, `partly`, `missing`, `not doing`. Every `there` has 
 | Checking out | Writes the hours of the attendance, so without lunch. It is never stopped by hours that cannot be written: the timer then waits for its user |
 | No project at check in | The internal project of the company |
 | A work order's clock (Open Field Service) | While it runs our timer pauses, and ours cannot be started: the same time is never written twice |
+| Billing rate | Billable hours of the month against today's target, approved or not, rounded down. No history of targets |
+| Leaderboard | Per company, only who has hours. Of others it shows the picture, the name and the hours, never the rate; when it is off nothing about others leaves the server |
+| An approver | Does not see the billing rate of somebody else |

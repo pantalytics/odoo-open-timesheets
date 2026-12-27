@@ -221,6 +221,12 @@ class TestSale(SaleCase):
                 self.assertEqual(order.pan_can_open_to_approve, can_open)
                 arch = order.get_view(view_type="form")["arch"]
                 self.assertIn("pan_can_open_to_approve", arch)
+                if can_open:
+                    # Without rights on projects, which Odoo's own button needs.
+                    self.assertFalse(user.has_group("project.group_project_user"))
+                    action = order.action_pan_to_approve()
+                    found = self.one.with_user(user).search(action["domain"])
+                    self.assertEqual(found, self.one | self.two)
 
     def test_lock_reason(self):
         """I16: invoiced hours say so, approved or not."""
