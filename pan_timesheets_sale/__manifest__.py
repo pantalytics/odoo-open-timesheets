@@ -3,7 +3,7 @@
 {
     "name": "Open Timesheets: Sales",
     "summary": "Invoice only the hours that are approved",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Services/Timesheets",
     "author": "Pantalytics B.V.",
     "website": "https://github.com/pantalytics/odoo-open-timesheets",

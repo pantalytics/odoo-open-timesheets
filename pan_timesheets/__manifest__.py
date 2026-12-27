@@ -3,7 +3,7 @@
 {
     "name": "Open Timesheets",
     "summary": "Weekly timesheets with a timer, approval that locks the hours, reminders, and hours against the contract",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Services/Timesheets",
     "author": "Pantalytics B.V.",
     "website": "https://github.com/pantalytics/odoo-open-timesheets",
