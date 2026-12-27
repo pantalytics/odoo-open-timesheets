@@ -56,6 +56,17 @@ class TimesheetApproval(models.Model):
         return result
 
     @api.model
+    def _get_open_day(self, employee, day, until):
+        """This day, or when it is approved the nearest one up to ``until`` that is not, or None."""
+        first, last = day - timedelta(days=62), max(day, until)
+        closed = self._get_closed_days(employee, first, last)[employee.id]
+        return min(
+            (d for d in days_between(first, last) if d not in closed),
+            key=lambda d: abs(d - day),
+            default=None,
+        )
+
+    @api.model
     def _close(self, employee, first, last):
         closed = self._get_closed_days(employee, first, last)[employee.id]
         if set(days_between(first, last)) - closed:

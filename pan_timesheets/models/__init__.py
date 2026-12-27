@@ -9,6 +9,8 @@ from . import res_company
 from . import res_config_settings
 from . import reminder
 from . import timer
+from . import timer_clock
+from . import timer_source
 from . import ir_http
 from . import week
 from . import week_approve

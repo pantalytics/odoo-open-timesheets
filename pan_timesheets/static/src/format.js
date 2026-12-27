@@ -61,8 +61,11 @@ export function formatPeriod(first, last) {
     return `${from.toFormat(format)} – ${to.toFormat("d MMMM yyyy")}`;
 }
 
-/** Where hours are: Website / Design. */
-export function formatPlace({ project, task }) {
+/** Where hours are: Website / Design. Of a timer on a record of another app the name of that. */
+export function formatPlace({ project, task, source }) {
+    if (source) {
+        return source.name;
+    }
     return [project && project.name, task && task.name].filter(Boolean).join(" / ");
 }
 

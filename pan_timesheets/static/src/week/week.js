@@ -25,6 +25,7 @@ import { Cell, draftReason } from "./cell";
 import { CellDialog } from "./cell_dialog";
 import { LineDialog } from "./line_dialog";
 import { NotSavedDialog } from "./not_saved_dialog";
+import { useRowKeys } from "./week_keys";
 
 const MODEL = "pan.timesheet.week";
 const RETRY_AFTER = 5000;
@@ -62,6 +63,7 @@ export class TimesheetWeek extends Component {
         this.mutex = new Mutex();
         this.ownSeen = new Map();
         this.lastDraft = 0;
+        this.keys = useRowKeys(this);
         this.closeUndo = () => {};
         this.closeChanged = () => {};
         // The dialog with the entries of a cell, as long as it is open.

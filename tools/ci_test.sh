@@ -2,7 +2,8 @@
 # Install the modules of this repository in fresh databases, run their tests, the
 # JavaScript unit tests included, and take the modules off again. Twice:
 #   alone   pan_timesheets with nothing but what it needs
-#   with    everything here, with Sales, and with the timesheet entries of time off
+#   with    everything here, with Sales, Attendances, the timesheet entries of time
+#           off, and the helpdesk and timer of the OCA
 #
 # A test that is skipped fails the run: Odoo skips the JavaScript tests in
 # silence when there is no Chrome.
@@ -12,12 +13,16 @@
 # the first time and used again after.
 # RUNS="alone": only that one.
 # ODOO_IMAGE / PG_IMAGE override the images (e.g. a registry mirror).
+# OCA_HELPDESK / OCA_TIMESHEET: checkouts to use instead of the commits below.
 # CI_NAME: the name its containers and network start with.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 # Chrome for Testing keeps every version, so what CI tests with does not move.
 chrome="159.0.8154.112"
 chrome_sha256="6b10f4a9d82f26bff4c2ad4884f3ff955245de7cd8c9ec0745eee485fdd2f4eb"
+# The modules of the OCA we stand next to, at a commit: what CI tests with does not move.
+oca_helpdesk="8f86e2e38f6be385eda91988886b9ffb423623c4"
+oca_timesheet="24ded29877facc95bb5f8964c396eb83971d2310"
 # Chrome for Testing has no build for Linux on arm.
 export DOCKER_DEFAULT_PLATFORM="${DOCKER_DEFAULT_PLATFORM:-linux/amd64}"
 
@@ -30,6 +35,15 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
+
+# clone REPOSITORY COMMIT: of the OCA; prints the folder.
+clone() {
+  local to="$work/oca-$1"
+  git init -q "$to"
+  git -C "$to" fetch -q --depth 1 "https://github.com/OCA/$1" "$2"
+  git -C "$to" checkout -q FETCH_HEAD
+  echo "$to"
+}
 
 # The Odoo image with Chrome, by name: another base, Chrome or recipe is another name.
 image_with_chrome() {
@@ -66,6 +80,8 @@ PYTHON
 }
 
 image="$(image_with_chrome "${ODOO_IMAGE:-odoo:19.0}")"
+helpdesk="${OCA_HELPDESK:-$(clone helpdesk "$oca_helpdesk")}"
+timesheet="${OCA_TIMESHEET:-$(clone timesheet "$oca_timesheet")}"
 docker network create "$net" >/dev/null
 docker run -d --name "$net-db" --network "$net" \
   -e POSTGRES_USER=odoo -e POSTGRES_PASSWORD=odoo -e POSTGRES_DB=postgres "${PG_IMAGE:-postgres:16}" \
@@ -79,8 +95,8 @@ odoo() {
   [[ "$1" == shell ]] && { command=(shell); shift; }
   # The image's entrypoint takes the database from HOST / USER / PASSWORD and waits for it.
   docker run --rm -i --name "$net-odoo" --network "$net" -v "$here:/mnt/extra-addons:ro" \
-    -v "$net-data:/var/lib/odoo" -e HOST="$net-db" -e USER=odoo -e PASSWORD=odoo "$image" \
-    odoo "${command[@]}" -d "$db" --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons "$@"
+    -v "$helpdesk:/mnt/oca-helpdesk:ro" -v "$timesheet:/mnt/oca-timesheet:ro" -v "$net-data:/var/lib/odoo" -e HOST="$net-db" -e USER=odoo -e PASSWORD=odoo "$image" \
+    odoo "${command[@]}" -d "$db" --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons,/mnt/oca-helpdesk,/mnt/oca-timesheet "$@"
 }
 fail() { echo "FAILED: $1"; exit 1; }
 
@@ -106,7 +122,8 @@ run() {
       echo "$module JavaScript: $ran"
     fi
   done
-  # With work that is open: an approved week, and a timer that runs. The app takes the Sales part with it.
+  # With work that is open: an approved week, and a timer that runs, on a ticket where there are tickets. The app
+  # takes its other parts with it.
   odoo "$db" shell --no-http --log-level=info <<'PYTHON' >"$log" 2>&1 || { cat "$log"; fail "uninstall stopped."; }
 from datetime import timedelta
 from odoo import fields
@@ -120,7 +137,14 @@ line = Line.create({"employee_id": employee.id, "project_id": project.id, "date"
 row = next(p for p in Week.get_team(str(last_week))["people"] if p["id"] == employee.id)
 assert Week.approve_week(str(last_week), [{"id": employee.id, "seen": row["seen"]}])["approved"] == 1
 env.company.pan_remind_employee = True
-timer = Timer.start_timer(project.id)["timer"]
+if "helpdesk.ticket" in env:
+    admin.sudo().group_ids += env.ref("helpdesk_mgmt.group_helpdesk_manager")
+    team = env["helpdesk.ticket.team"].create({"name": "CI", "allow_timesheet": True})
+    ticket = env["helpdesk.ticket"].create({"name": "CI", "description": "CI", "team_id": team.id, "project_id": project.id})
+    timer = Timer.start_timer(source={"model": "helpdesk.ticket", "id": ticket.id})["timer"]
+    assert timer["source"]["id"] == ticket.id
+else:
+    timer = Timer.start_timer(project.id)["timer"]
 Timer.sudo().browse(timer["id"]).started_on -= timedelta(hours=2)
 assert line.pan_approval_state == "approved"
 env.cr.commit()
@@ -158,4 +182,6 @@ PYTHON
 
 runs="${RUNS:-alone with}"
 [[ " $runs " != *" alone "* ]] || run alone pan_timesheets pan_timesheets
-[[ " $runs " != *" with "* ]] || run with pan_timesheets,pan_timesheets_sale,project_timesheet_holidays pan_timesheets,pan_timesheets_sale
+[[ " $runs " != *" with "* ]] || run with \
+  pan_timesheets,pan_timesheets_sale,project_timesheet_holidays,helpdesk_mgmt_timesheet,hr_attendance,hr_timesheet_attendance \
+  pan_timesheets,pan_timesheets_sale,pan_timesheets_time_control,pan_timesheets_helpdesk,pan_timesheets_attendance

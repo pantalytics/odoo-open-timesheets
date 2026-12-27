@@ -29,6 +29,11 @@ export class TaskTimer extends Component {
         }
     }
 
+    start() {
+        const project = this.props.record.data.project_id;
+        return this.timer.start(project && project.id, this.props.record.resId);
+    }
+
     async toggle(ev) {
         if (ev.detail > 1) {
             return; // the second click of a double one
@@ -38,8 +43,7 @@ export class TaskTimer extends Component {
             if (this.isRunning) {
                 await this.timer.stop();
             } else {
-                const project = this.props.record.data.project_id;
-                await this.timer.start(project && project.id, this.props.record.resId);
+                await this.start();
             }
         } finally {
             this.state.busy = false;

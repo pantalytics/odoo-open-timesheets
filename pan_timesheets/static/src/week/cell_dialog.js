@@ -110,7 +110,8 @@ export class CellDialog extends Component {
         const lines = [];
         for (const line of this.state.lines.filter((line) => !line.locked)) {
             const value = this.getValue(line);
-            const isMissing = !value && Boolean(line.name.trim());
+            // An entry that already had 0 hours may keep its description.
+            const isMissing = !value && Boolean(line.name.trim()) && line.value !== 0;
             line.wrong = wrongReason(isMissing ? null : value, this.props.unit, this.props.most);
             wrong = wrong || Boolean(line.wrong);
             lines.push({ id: line.id || false, value, name: line.name });

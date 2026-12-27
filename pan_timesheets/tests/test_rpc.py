@@ -116,8 +116,22 @@ class TestRpc(HttpCase):
         ):
             with self.subTest(login=login, method=method):
                 self.assertEqual(self.call(login, WEEK, method, *args), "AccessError")
-        for method in ("get_timer", "start_timer"):
+        for method in ("get_timer", "start_timer", "get_default_project"):
             self.assertEqual(self.call("portal", TIMER, method), "AccessError")
+
+    def test_timer_source(self):
+        """K16: a timer runs on what a module names, not on any record of any model."""
+        for source in (
+            {"model": "res.users", "id": self.users["boss"].id},
+            {"model": "project.task", "id": 1},
+            {"model": ["x"], "id": 1},
+            {"id": 1},
+            "project.task,1",
+        ):
+            answer = self.call("ann", TIMER, "start_timer", source=source)
+            with self.subTest(source=source):
+                self.assertEqual(answer, "UserError")
+        self.assertFalse(self.call("ann", TIMER, "get_timer"))
 
     def test_private(self):
         """What starts with an underscore cannot be called, and the timer has no other door."""

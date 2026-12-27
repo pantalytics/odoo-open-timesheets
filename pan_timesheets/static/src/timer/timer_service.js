@@ -123,18 +123,26 @@ export const timerService = {
             state,
             /** By the clock of the server: this computer only counts on from what it said. */
             getSeconds() {
-                return state.timer
-                    ? state.timer.seconds + (browser.performance.now() - since) / 1000
-                    : 0;
+                if (!state.timer) {
+                    return 0;
+                }
+                const passed = state.timer.paused ? 0 : (browser.performance.now() - since) / 1000;
+                return state.timer.seconds + passed;
             },
             async refresh() {
                 show(await orm.silent.call(MODEL, "get_timer"));
             },
-            start(projectId, taskId, name) {
+            /** The project to start on, or false. */
+            getDefaultProject() {
+                return orm.silent.call(MODEL, "get_default_project");
+            },
+            /** On a project and task, or on a record of another app: {model, id}. */
+            start(projectId, taskId, name, source) {
+                const more = source ? [source] : [];
                 const values = [projectId || false, taskId || false, name || false];
                 const start = () =>
                     handle(
-                        orm.call(MODEL, "start_timer", [...values, state.timer.id || false]),
+                        orm.call(MODEL, "start_timer", [...values, state.timer.id || false, ...more]),
                         start
                     );
                 return once(async () => ((await isSaved()) ? start() : refused()));

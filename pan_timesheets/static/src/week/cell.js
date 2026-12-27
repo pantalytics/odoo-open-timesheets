@@ -115,6 +115,9 @@ export class Cell extends Component {
         };
         if (ev.key === "Escape") {
             ev.preventDefault();
+            if (this.state.text === null && !this.props.draft) {
+                ev.target.blur(); // out of the field, to where the letters of the lines work
+            }
             this.state.text = null;
             this.props.onReset();
         } else if (ev.altKey && ev.key === "ArrowDown") {

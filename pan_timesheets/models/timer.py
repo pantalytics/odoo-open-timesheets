@@ -2,7 +2,6 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import logging
 import math
-from datetime import timedelta
 
 import pytz
 
@@ -10,7 +9,6 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import format_date, format_datetime
 
-from ..tools import days_between
 from .guard import own
 from .reminder import USER
 
@@ -57,27 +55,36 @@ class TimesheetTimer(models.Model):
             "id": timer.id,
             "project": project.id and {"id": project.id, "name": project.display_name},
             "task": task.id and {"id": task.id, "name": task.display_name},
+            "source": timer._get_source_name(),
             "name": timer.name or "",
+            "paused": timer._is_paused(),
             "seconds": timer._get_seconds(),
             "day": str(timer._get_day()),
         }
 
     @api.model
-    def start_timer(self, project_id=False, task_id=False, name=False, seen=False):
+    def start_timer(
+        self, project_id=False, task_id=False, name=False, seen=False, source=False
+    ):
         """Start one, not on a day that is approved: it could not be stopped. ``seen`` is the timer this screen shows:
-        that one is stopped first, and its hours written.
+        that one is stopped first, and its hours written. ``source`` is a record of another app that decides the project
+        and task: ``{"model", "id"}``.
 
         When another one runs, somebody started it in another tab: nothing happens and the screen shows it.
         """
         self._get_mine()  # refuses who has no timesheets
+        source = self._check_source(source)
+        if source:
+            project_id, task_id = (place.id for place in self._get_source_place(source))
         employee = self._get_employee(project_id, task_id)
         self.env["pan.timesheet.lock"]._touch(employee)
         running = self._get_mine()
         if running.id != (seen or False):
             return self._answer(changed=True)
         project, task = self.env["pan.timesheet.week"]._check_project(
-            project_id, task_id, optional=True
+            project_id, task_id, optional=not source
         )
+        self._check_other_clock()
         if running:
             if running._get_seconds() > ASK_AFTER * 3600:
                 return self._answer(ask=True)
@@ -93,6 +100,7 @@ class TimesheetTimer(models.Model):
                 "task_id": task.id,
                 "name": (name or "").strip(),
                 "started_on": fields.Datetime.now(),
+                **self._get_source_values(source),
             }
         )
         if timer._get_closed():
@@ -104,6 +112,9 @@ class TimesheetTimer(models.Model):
         timer = self._get_mine()
         if timer.id != timer_id:
             return self._answer(changed=True)
+        if timer._get_source_project():
+            # That record decides where the hours go: only the description is for the user.
+            project_id, task_id = (place.id for place in timer._get_place())
         project, task = self.env["pan.timesheet.week"]._check_project(
             project_id, task_id, optional=True
         )
@@ -187,6 +198,8 @@ class TimesheetTimer(models.Model):
         """The project and task now: a task that moved took its timer along."""
         self.ensure_one()
         timer = self.sudo()
+        if timer._get_source_project():
+            return self._get_source_place(timer._get_source())
         task = timer.task_id
         if task and not task.project_id:
             task = task.browse()  # made private: the project is what is left
@@ -206,18 +219,11 @@ class TimesheetTimer(models.Model):
         self.ensure_one()
         day = self._get_day()
         employee = self._get_worker(*self._get_place())
-        first = day - timedelta(days=62)
-        today = max(day, fields.Date.context_today(self))
-        closed = self.env["pan.timesheet.approval"]._get_closed_days(
-            employee, first, today
-        )[employee.id]
-        if day not in closed:
-            return False
-        nearest = min(
-            (d for d in days_between(first, today) if d not in closed),
-            key=lambda d: abs(d - day),
-            default=None,
+        nearest = self.env["pan.timesheet.approval"]._get_open_day(
+            employee, day, fields.Date.context_today(self)
         )
+        if nearest == day:
+            return False
         return {
             "day": str(day),
             "nearest": nearest and str(nearest),
@@ -233,8 +239,11 @@ class TimesheetTimer(models.Model):
         )
 
     def _get_seconds(self):
+        """Without the time that another clock counted already."""
         self.ensure_one()
-        return max(0, (fields.Datetime.now() - self.started_on).total_seconds())
+        end = self.stopped_on or fields.Datetime.now()
+        seconds = (end - self.started_on).total_seconds()
+        return max(0, seconds - self._get_seconds_elsewhere(end))
 
     def _get_hours(self):
         """Whole minutes, up to the next step of the company and at least its minimum."""
@@ -296,6 +305,8 @@ class TimesheetTimer(models.Model):
             Line.env["pan.timesheet.week"]._check_project(project.id, task.id)
         day = day or timer._get_day()
         employee = timer._get_worker(project, task)
+        more = timer._get_line_values(day)
+        sources = [(name, "=", timer[name].id) for name in self._get_sources().values()]
         entry = Line.browse()
         if not name:
             entry = Line.search(
@@ -305,7 +316,10 @@ class TimesheetTimer(models.Model):
                     ("task_id", "=", task.id),
                     ("date", "=", day),
                     ("name", "=", "/"),
+                    # The timer of hr_timesheet_time_control, of the OCA, is an entry of 0 hours as long as it runs.
+                    ("unit_amount", "!=", 0),
                     ("pan_approval_state", "=", "open"),
+                    *sources,
                 ],
                 limit=1,
             ).filtered(lambda line: not line.readonly_timesheet)
@@ -320,6 +334,7 @@ class TimesheetTimer(models.Model):
                     "date": day,
                     "name": name or "/",
                     "unit_amount": hours,
+                    **more,
                 }
             )
         timer.unlink()
