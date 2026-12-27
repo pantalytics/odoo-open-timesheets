@@ -46,7 +46,8 @@
 
     <t t-name="pan_timesheets.TimerToggle">
         <i class="fa" t-att-class="timerState.timer ? 'fa-stop-circle-o' : 'fa-play-circle-o'" role="img" />
-        <span t-if="timerState.timer" class="ms-1 font-monospace" t-esc="clock.text" />
+        <span t-if="timerState.timer" class="ms-1 font-monospace" t-att-class="{ 'text-warning': timerState.timer.paused }" t-esc="clock.text" />
+        <span t-if="timerState.timer.source" class="pan_timer_name ms-2 d-none d-xl-inline-block text-truncate" t-esc="timerState.timer.source.name" />
     </t>
 
     <t t-name="pan_timesheets.TimerSystray">
@@ -70,9 +71,10 @@
     </t>
 
     <t t-name="pan_timesheets.TimerForm">
-        <div class="d-flex flex-column gap-2">
+        <div class="d-flex flex-column gap-2" t-on-keydown="onKeydown">
             <div t-if="timerState.timer" class="h2 mb-0 text-center font-monospace" t-esc="clock.text" />
-            <div class="pan_timer_field">
+            <div t-if="source" class="pan_timer_source fw-bold text-break" t-esc="source.name" />
+            <div t-if="!source" class="pan_timer_field">
                 <RecordSelector
                     resModel="'project.project'"
                     resId="state.projectId"
@@ -81,7 +83,7 @@
                     update.bind="setProject"
                 />
             </div>
-            <div class="pan_timer_field">
+            <div t-if="!source" class="pan_timer_field">
                 <RecordSelector
                     resModel="'project.task'"
                     resId="state.taskId"
@@ -91,6 +93,7 @@
                 />
             </div>
             <input
+                t-ref="description"
                 class="form-control"
                 placeholder="Description"
                 aria-label="Description"

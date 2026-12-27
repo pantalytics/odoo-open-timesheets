@@ -10,4 +10,5 @@ from . import test_lock
 from . import test_reminder
 from . import test_rpc
 from . import test_timer
+from . import test_timer_clock
 from . import test_week

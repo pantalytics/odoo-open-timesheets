@@ -4,7 +4,7 @@ import { Component, onWillUnmount, useEffect, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { Dialog } from "@web/core/dialog/dialog";
 import { RecordSelector } from "@web/core/record_selectors/record_selector";
-import { useService } from "@web/core/utils/hooks";
+import { useAutofocus, useService } from "@web/core/utils/hooks";
 import { formatClock } from "../format";
 import { PROJECT_DOMAIN, taskDomain } from "../week/line_dialog";
 
@@ -32,6 +32,9 @@ export class TimerForm extends Component {
         this.timerState = useState(this.timer.state);
         this.clock = useClock(this.timer);
         this.state = useState({ projectId: false, taskId: false, name: "" });
+        // Ready for Enter.
+        useAutofocus({ refName: "description" });
+        this.loading = null;
         useEffect(
             (timer) => {
                 if (this.isDirty && timer && timer.id === this.shown) {
@@ -41,10 +44,39 @@ export class TimerForm extends Component {
                 this.state.projectId = timer ? timer.project && timer.project.id : false;
                 this.state.taskId = timer ? timer.task && timer.task.id : false;
                 this.state.name = timer ? timer.name : "";
+                if (!timer) {
+                    this.loading = this.loadDefault();
+                }
             },
             () => [this.timerState.timer]
         );
         this.projectDomain = PROJECT_DOMAIN;
+    }
+
+    async loadDefault() {
+        let project = false;
+        try {
+            project = await this.timer.getDefaultProject();
+        } catch {
+            return; // nothing is chosen then
+        }
+        if (project && !this.timerState.timer && !this.isDirty) {
+            this.state.projectId = project.id;
+        }
+    }
+
+    /** What decides the project and the task, such as a ticket. */
+    get source() {
+        const { source, project } = this.timerState.timer || {};
+        return Boolean(project) && source;
+    }
+
+    /** Enter starts and stops, except on a button, which says itself what it does. */
+    onKeydown(ev) {
+        if (ev.key === "Enter" && !ev.isComposing && !ev.repeat && !ev.target.closest("button")) {
+            ev.preventDefault();
+            return this.timerState.timer ? this.stop() : this.start();
+        }
     }
 
     get taskDomain() {
@@ -83,6 +115,7 @@ export class TimerForm extends Component {
     }
 
     async start() {
+        await this.loading;
         const { projectId, taskId, name } = this.state;
         await this.timer.start(projectId, taskId, name);
         this.isDirty = false;

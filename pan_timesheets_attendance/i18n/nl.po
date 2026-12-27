@@ -1,0 +1,58 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_timesheets_attendance
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_timesheets_attendance
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_attendance.res_config_settings_view
+msgid "Check out stops it"
+msgstr "Uitchecken stopt hem"
+
+#. module: pan_timesheets_attendance
+#: model:ir.model,name:pan_timesheets_attendance.model_res_company
+msgid "Companies"
+msgstr "Bedrijven"
+
+#. module: pan_timesheets_attendance
+#: model:ir.model,name:pan_timesheets_attendance.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuratie-instellingen"
+
+#. module: pan_timesheets_attendance
+#: model:ir.model,name:pan_timesheets_attendance.model_hr_employee
+msgid "Employee"
+msgstr "Werknemer"
+
+#. module: pan_timesheets_attendance
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_company__pan_timer_attendance
+msgid "Timer at Check In"
+msgstr "Timer bij inchecken"
+
+#. module: pan_timesheets_attendance
+#. odoo-python
+#: code:addons/pan_timesheets_attendance/models/hr_employee.py:0
+msgid "Timer without a project"
+msgstr "Timer zonder project"
+
+#. module: pan_timesheets_attendance
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_hr_employee__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_config_settings__display_name
+msgid "Display Name"
+msgstr "Weergavenaam"
+
+#. module: pan_timesheets_attendance
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_hr_employee__id
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_company__id
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_config_settings__id
+msgid "ID"
+msgstr "ID"

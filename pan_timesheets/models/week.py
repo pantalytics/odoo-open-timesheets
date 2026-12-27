@@ -55,6 +55,9 @@ class TimesheetWeek(models.AbstractModel):
             "is_own": is_own,
             "most": MAX_HOURS * unit["factor"],
             "unit": unit["name"],
+            "step": (employee.company_id.pan_timer_rounding or 15)
+            / 60
+            * unit["factor"],
             "days": [
                 {
                     "date": str(day),
@@ -383,7 +386,8 @@ class TimesheetWeek(models.AbstractModel):
                 # Approved hours say so themselves.
                 stored._pan_check_open()
                 raise UserError(self.env._("You cannot change these hours."))
-            if not values or not values["unit_amount"]:
+            # An entry that had 0 hours is not emptied here: it can be a timer of another app that runs.
+            if not values or (stored.unit_amount and not values["unit_amount"]):
                 line.unlink()
                 continue
             if abs(values["unit_amount"] - stored.unit_amount) < 0.0001:

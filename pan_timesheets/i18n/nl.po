@@ -1301,3 +1301,38 @@ msgstr "Deze uren zijn intussen goedgekeurd en niet gewijzigd."
 #: code:addons/pan_timesheets/static/src/week/week.js:0
 msgid "These hours are invoiced and stay approved."
 msgstr "Deze uren zijn gefactureerd en blijven goedgekeurd."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer_source.py:0
+msgid "A timer cannot run on this."
+msgstr "Hierop kan geen timer lopen."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week_keys.xml:0
+msgid "Keyboard Shortcuts"
+msgstr "Sneltoetsen"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week_keys.js:0
+msgid "Letter: start or stop. Shift and the letter: add %s."
+msgstr "Letter: start of stop. Shift en de letter: %s erbij."
+
+#. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__stopped_on
+msgid "Stopped On"
+msgstr "Gestopt op"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer_source.py:0
+msgid "This is not there any more."
+msgstr "Dit is er niet meer."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer_clock.py:0
+msgid "You are working on %s. Stop it first."
+msgstr "Je werkt aan %s. Stop dat eerst."

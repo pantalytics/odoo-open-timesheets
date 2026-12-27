@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<templates xml:space="preserve">
+    <t t-name="pan_timesheets.RowTitleKeys" t-inherit="pan_timesheets.RowTitle" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('align-items-center')]" position="inside">
+            <kbd t-if="keys.letterOf(row)" class="pan_row_key order-first" aria-hidden="true" t-att-title="keys.hint" t-esc="keys.letterOf(row)" />
+        </xpath>
+        <xpath expr="//button[hasclass('pan_row_timer')]" position="attributes">
+            <attribute name="t-att-aria-keyshortcuts">keys.letterOf(row) || undefined</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="pan_timesheets.WeekTableKeys" t-inherit="pan_timesheets.WeekTable" t-inherit-mode="extension">
+        <xpath expr="//thead//th[hasclass('pan_week_title')]" position="inside">
+            <button
+                t-if="keys.isShown"
+                class="pan_keys_toggle btn btn-link p-0 ms-2"
+                t-att-class="{ 'text-muted': keys.state.isOff }"
+                t-att-aria-pressed="keys.state.isOff ? 'false' : 'true'"
+                aria-label="Keyboard Shortcuts"
+                t-att-title="keys.hint"
+                t-on-click="keys.toggle"
+            >
+                <i class="fa fa-keyboard-o" />
+            </button>
+        </xpath>
+    </t>
+</templates>

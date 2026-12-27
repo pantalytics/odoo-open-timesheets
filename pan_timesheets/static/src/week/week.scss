@@ -174,6 +174,20 @@
     }
 }
 
+.pan_row_key {
+    flex: 0 0 1.5rem;
+    margin-right: 0.5rem;
+    border: 1px solid $border-color;
+    background: transparent;
+    color: $text-muted;
+    text-align: center;
+}
+
+.pan_timer_name {
+    max-width: 12rem;
+    vertical-align: bottom;
+}
+
 .pan_timer_menu {
     width: 20rem;
     max-width: 100%;
