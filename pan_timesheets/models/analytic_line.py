@@ -112,11 +112,17 @@ class AccountAnalyticLine(models.Model):
         return lines
 
     def write(self, vals):
-        moves = MOVES & set(vals) and not is_own(self.env)
+        if is_own(self.env):
+            return super().write(vals)
+        # Another module may take the day from a field of its own, such as a start time.
+        before = self._pan_get_days()
         result = super().write(vals)
-        if moves:
+        if MOVES & set(vals) or self._pan_get_days() != before:
             self._pan_check_open()
         return result
+
+    def _pan_get_days(self):
+        return {line.id: (line.date, line.employee_id.id) for line in self.sudo()}
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_pan_approved(self):

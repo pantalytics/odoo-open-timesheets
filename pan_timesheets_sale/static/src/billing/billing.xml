@@ -4,7 +4,7 @@
 <templates xml:space="preserve">
     <t t-name="pan_timesheets_sale.Week" t-inherit="pan_timesheets.Week" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('pan_week_body')]/*[1]" position="before">
-            <BillingRate t-if="week.billing" billing="week.billing" unit="week.unit" day="week.first" />
+            <BillingRate t-if="week.billing" billing="week.billing" unit="week.unit" />
         </xpath>
     </t>
 

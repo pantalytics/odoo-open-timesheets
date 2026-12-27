@@ -246,9 +246,12 @@ class TimesheetTimer(models.Model):
         return max(0, seconds - self._get_seconds_elsewhere(end))
 
     def _get_hours(self):
-        """Whole minutes, up to the next step of the company and at least its minimum."""
-        company = self.employee_id.company_id
-        minutes = max(1, math.ceil(self._get_seconds() / 60), company.pan_timer_minimum)
+        return self._round(self._get_seconds(), self.employee_id.company_id)
+
+    @api.model
+    def _round(self, seconds, company):
+        """Hours in whole minutes, up to the next step of the company and at least its minimum."""
+        minutes = max(1, math.ceil(round(seconds) / 60), company.pan_timer_minimum)
         step = company.pan_timer_rounding
         if step:
             minutes = math.ceil(minutes / step) * step

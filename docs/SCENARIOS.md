@@ -75,6 +75,8 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | G20 | Employee | Merges entries in the list | One with the sum; day, project, task and description to choose | must | unit, G20 |
 | G21 | Employee | Merges approved entries, time off, of two employees, of two tickets, or into an approved day | Refused, and why | must | unit |
 | G22 | Employee | Merges twice, at once, or while it is approved | The hours are there once, and nothing is approved unseen | must | unit, both |
+| G24 | Employee | Merges a week of entries onto one day | Refused above 24 hours a day | must | unit |
+| G25 | Employee | Types 8, clears it, types 7 | Saved; it once froze the browser | must | js |
 | G23 | Employee | Merges invoiced entries, or with order items chosen by hand | Refused | must | unit |
 | G30 | Employee | Chooses several days in the calendar and adds hours | An entry on each working day | | unit |
 | G31 | Employee | Chooses approved days too | The others are written, the approved ones named; nothing about somebody else's | must | unit, G31 |
@@ -259,6 +261,10 @@ Browser: `tools/e2e/timer.cjs`. K30 to K33 need `pan_field_service`, which is no
 | K33 | Technician | Stops a work order on a day that is approved | The hours go to the nearest open day, and the order says so (Field Service from 19.0.1.9.0) | must | by hand |
 | K35 | Manager | Opens Odoo's hours against attendance | Approved and open hours both count | | unit |
 | K36 | Employee | Uses a badge at the kiosk | As in the top bar | must | http |
+| K38 | Employee | Changes projects between check in and check out | Lunch comes off once | must | unit |
+| K39 | Employee | Forgot to check out yesterday, and works today | Yesterday's timer waits for an answer, today's hours are written on the project of the timer | must | unit |
+| K40 | Employee | Moves hours into an approved week by the start time of the OCA | Refused | must | unit |
+| K41 | Approver | Has the Approve or Merge dialog open, and another user calls it over RPC | Refused: not read, not changed | must | unit |
 | K37 | Company | Looks for the setting | With the timer, in Timesheets | | e2e |
 
 ## Billing rate and leaderboard (pan_timesheets_sale)

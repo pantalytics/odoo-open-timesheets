@@ -56,3 +56,8 @@ msgstr "Weergavenaam"
 #: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_config_settings__id
 msgid "ID"
 msgstr "ID"
+
+#. module: pan_timesheets_attendance
+#: model:ir.model,name:pan_timesheets_attendance.model_pan_timesheet_timer
+msgid "Timesheet Timer"
+msgstr "Timer urenstaat"

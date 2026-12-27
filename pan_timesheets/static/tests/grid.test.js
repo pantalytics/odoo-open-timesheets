@@ -301,3 +301,21 @@ for (const tag of ["week", "team", "team_grid"]) {
         expect(seen).toEqual(["2030-01-14", "2030-01-21", "2030-01-14"]);
     });
 }
+
+test.tags("desktop");
+test("a cell set back to what it was, and changed again", async () => {
+    const known = [];
+    onRpc("pan.timesheet.week", "save_cell", ({ args }) => {
+        const [, , , date, seen, [line], scale] = args;
+        known.push(seen);
+        const value = line?.value || 0;
+        rows = [{ cells: value ? { [date]: { value, seen: `seen ${value}`, lines: [] } } : {} }];
+        return { changed: false, week: getWeek(date, scale) };
+    });
+    await open();
+    for (const text of ["8", "", "7", "", "8"]) {
+        await contains('[data-row="0"][data-column="0"]').edit(text, { confirm: "blur" });
+        await animationFrame();
+    }
+    expect(known).toEqual(["empty", "seen 8", "empty", "seen 7", "empty"]);
+});

@@ -1,9 +1,12 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from datetime import timedelta
+
 from freezegun import freeze_time
 
 from odoo import fields
 from odoo.addons.pan_timesheets.tests.common import FRI, MON, THU, TimesheetCase
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 
@@ -68,3 +71,14 @@ class TestTimeControl(TimesheetCase):
             self.Timer.stop_timer(timer["id"])
         line = self.Line.search([("name", "=", "Night")])
         self.assertEqual((line.date, line.unit_amount), (FRI, 1.5))
+
+    def test_start_time_into_an_approved_day(self):
+        """The OCA takes the day from the start time: that moves hours too."""
+        self.write_hours(self.ann, MON, 4)
+        self.approve(self.boss, self.ann)
+        line = self.write_hours(self.ann, MON + timedelta(days=8), 8)
+        mine = line.with_user(self.ann.user_id)
+        with self.assertRaisesRegex(UserError, "approved"), self.env.cr.savepoint():
+            mine.write({"date_time": f"{MON} 09:00:00"})
+        mine.write({"date_time": f"{MON + timedelta(days=9)} 09:00:00"})
+        self.assertEqual(line.date, MON + timedelta(days=9))

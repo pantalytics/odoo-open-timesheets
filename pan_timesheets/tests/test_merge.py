@@ -134,3 +134,39 @@ class TestMerge(TimesheetCase):
 
         own(self.one).write({"pan_approval_state": "time_off"})
         self.assertRefused(self.one | self.two, "Time off", self.admin)
+
+    def test_a_dialog_of_somebody_else(self):
+        """What somebody is about to agree to is not for another to see or change."""
+        wizard = self.start(self.one | self.two)
+        other = wizard.with_user(self.boss.user_id)
+        with self.assertRaises(AccessError):
+            other.read(["name"])
+        with self.assertRaises(AccessError):
+            other.write({"name": "Not me"})
+        action = (self.one | self.two).with_user(self.boss.user_id).action_pan_approve()
+        approve = self.env[action["res_model"]].browse(action["res_id"])
+        with self.assertRaises(AccessError):
+            approve.with_user(self.ann.user_id).write({"seen": "x"})
+
+    def test_hours_of_others_stay_unknown(self):
+        """A dialog that is not saved yet says nothing about an entry its user cannot read."""
+        line = self.write_hours(self.bob, MON, 7)
+        Merge = self.env["pan.timesheet.merge"].with_user(self.ann.user_id)
+        spec = {"unit_amount": {}, "employee_id": {}, "line_ids": {}}
+        with self.assertRaises(AccessError):
+            Merge.onchange({"line_ids": [[4, line.id]]}, ["line_ids"], spec)
+
+    def test_not_more_than_a_day(self):
+        """G24: a week of entries does not become one day of forty hours. What was too much already may be merged."""
+        lines = self.one | self.two
+        lines.write({"unit_amount": 11})
+        self.write_hours(self.ann, TUE, 3)
+        wizard = self.start(lines)
+        with self.assertRaisesRegex(UserError, "24 hours"), self.env.cr.savepoint():
+            wizard.action_merge()
+        wizard.date = WED
+        wizard.action_merge()
+        self.assertEqual(self.hours(self.ann, WED), [22])
+        more = self.write_hours(self.ann, WED, 8)
+        self.start(self.Line.browse(lines.exists().ids) | more).action_merge()
+        self.assertEqual(self.hours(self.ann, WED), [30])

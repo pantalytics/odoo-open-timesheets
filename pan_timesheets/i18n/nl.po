@@ -1458,3 +1458,9 @@ msgstr "Urenregels samenvoegen"
 #: model:ir.actions.client,name:pan_timesheets.action_team_grid
 msgid "Team"
 msgstr "Team"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/wizard/merge.py:0
+msgid "That makes more than 24 hours on %s."
+msgstr "Dat maakt meer dan 24 uur op %s."

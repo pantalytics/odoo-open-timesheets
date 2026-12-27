@@ -32,9 +32,11 @@
         <button class="pan_grid_toggle btn btn-link p-0 me-2" t-att-class="{ invisible: !group.children.length }" t-att-aria-expanded="state.open[group.key] ? 'true' : 'false'" t-att-aria-label="group.name" t-on-click="() => this.toggle(group)">
             <i class="fa fa-fw" t-att-class="state.open[group.key] ? 'fa-caret-down' : 'fa-caret-right'" />
         </button>
-        <button t-if="group.person" class="pan_grid_open btn btn-link p-0 text-truncate" t-att-title="group.name" t-on-click="() => this.open(group)" t-esc="group.name" />
-        <span t-else="" class="fw-bold text-truncate" t-att-title="group.name" t-esc="group.name" />
-        <span t-if="group.person" class="ms-2 flex-shrink-0"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="group.person.state" /></t></span>
+        <div class="d-flex mw-100 overflow-hidden" t-att-class="state.grid.scale === 'month' ? 'flex-column align-items-start' : 'align-items-center'">
+            <button t-if="group.person" class="pan_grid_open btn btn-link p-0 mw-100 text-truncate" t-att-title="group.name" t-on-click="() => this.open(group)" t-esc="group.name" />
+            <span t-else="" class="fw-bold mw-100 text-truncate" t-att-title="group.name" t-esc="group.name" />
+            <span t-if="group.person" class="flex-shrink-0" t-att-class="{ 'ms-2': state.grid.scale !== 'month' }"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="group.person.state" /></t></span>
+        </div>
     </t>
 
     <t t-name="pan_timesheets.TeamGridTotal">

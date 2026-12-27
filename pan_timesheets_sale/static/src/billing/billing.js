@@ -39,7 +39,7 @@ export class Leaderboard extends Component {
 /** The billable hours of the month against the target, above the week. */
 export class BillingRate extends Component {
     static template = "pan_timesheets_sale.BillingRate";
-    static props = { billing: Object, unit: String, day: String };
+    static props = { billing: Object, unit: String };
 
     setup() {
         this.orm = useService("orm");
@@ -62,7 +62,7 @@ export class BillingRate extends Component {
         }
         this.state.isBusy = true;
         try {
-            const args = [this.props.day];
+            const args = [this.props.billing.month, "month"];
             const board = await this.orm.call("pan.timesheet.week", "get_leaderboard", args);
             this.dialog.add(Leaderboard, { board });
         } finally {

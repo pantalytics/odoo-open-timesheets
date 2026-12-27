@@ -450,8 +450,11 @@ export class TimesheetWeek extends Component {
             this.show(result.week);
             const after = this.getCell(row, date);
             if (!result.changed) {
-                if ((after?.seen || this.week.empty) !== known) {
-                    this.ownSeen.set(key + known, after?.seen || this.week.empty);
+                const now = after?.seen || this.week.empty;
+                if (now !== known) {
+                    this.ownSeen.set(key + known, now);
+                    // What was there before may come back: that is the newest again, and leads nowhere.
+                    this.ownSeen.delete(key + now);
                 }
             } else if ((after ? after.value : 0) !== sum(lines.map((line) => line.value))) {
                 // The same hours are ours: they were saved, and only the answer got lost.

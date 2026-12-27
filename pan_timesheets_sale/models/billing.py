@@ -108,22 +108,22 @@ class TimesheetWeek(models.AbstractModel):
     # What the screen calls
 
     @api.model
-    def get_week(self, employee_id=False, day=False):
-        week = super().get_week(employee_id, day)
+    def get_week(self, employee_id=False, day=False, scale="week"):
+        week = super().get_week(employee_id, day, scale)
         if week.get("is_own"):
             employee = self._get_employee(employee_id)
             if employee.company_id.sudo()[RATE]:
-                week["billing"] = self._pan_get_billing(employee, day)
+                week["billing"] = self._pan_get_billing(employee, day, scale)
         return week
 
     @api.model
-    def get_leaderboard(self, day=False):
+    def get_leaderboard(self, day=False, scale="week"):
         """Everybody in the company of this user with hours in the month, best first. Of the others only who they are and
         their hours: not their target, and so not how near they are to it."""
         employee = self._get_employee()
         if not self._pan_may_compare(employee):
             raise UserError(self.env._("There is no leaderboard in your company."))
-        month = self._pan_get_month(employee, day)
+        month = self._pan_get_month(employee, day, scale)
         people = self._pan_get_people(employee.company_id)
         hours = self._pan_add_up_month(people, month)
         return {
@@ -137,8 +137,12 @@ class TimesheetWeek(models.AbstractModel):
     # The month
 
     @api.model
-    def _pan_get_month(self, employee, day):
+    def _pan_get_month(self, employee, day, scale="week"):
         """The month of a week: the one of today when that is in it, else the one with most of its days."""
+        if scale in ("day", "month"):
+            day = fields.Date.to_date(day) or fields.Date.context_today(self)
+            start = day.replace(day=1)
+            return start, start + relativedelta(months=1, days=-1)
         first, last = week_of(employee.company_id or self.env.company, day)
         today = fields.Date.context_today(self)
         middle = today if first <= today <= last else first + timedelta(days=3)
@@ -174,9 +178,9 @@ class TimesheetWeek(models.AbstractModel):
         return found
 
     @api.model
-    def _pan_get_billing(self, employee, day):
+    def _pan_get_billing(self, employee, day, scale="week"):
         """The month of this employee, and when the company compares people, who is ahead."""
-        month = self._pan_get_month(employee, day)
+        month = self._pan_get_month(employee, day, scale)
         compare = self._pan_may_compare(employee)
         people = employee
         if compare:

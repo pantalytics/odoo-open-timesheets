@@ -41,6 +41,32 @@ class TestAttendance(TimesheetCase):
         self.assertEqual((line.date, line.unit_amount), (FRI, 3))
         self.assertEqual(line.create_uid, self.ann.user_id)
 
+    def test_lunch_with_another_project(self):
+        """K38: lunch comes off once, also when the user changes projects in the morning or after it."""
+        for day, change in (("10", "10:00:00"), ("11", "13:00:00")):
+            self.change(f"{day} 07:00:00")
+            with freeze_time(f"2030-01-{day} {change}"):
+                timer = self.Timer.get_timer()
+                self.Timer.update_timer(timer["id"], self.project.id)
+                self.Timer.start_timer(self.project.id, self.build.id, seen=timer["id"])
+            attendance = self.change(f"{day} 16:00:00")
+            hours = self.hours(self.ann, attendance.check_in.date())
+            self.assertEqual((attendance.worked_hours, len(hours)), (8, 2))
+            self.assertAlmostEqual(sum(hours), 8, 2)
+
+    def test_forgotten_check_out(self):
+        """K39: the timer of yesterday waits for an answer, today is written all the same."""
+        self.write_hours(self.ann, MON, 1)
+        self.change("10 08:00:00")
+        self.change("11 07:00:00")
+        timer = self.Timer.get_timer()
+        self.assertTrue(timer["paused"])
+        self.change("11 08:00:00")
+        attendance = self.change("11 11:00:00")
+        self.assertEqual(attendance.worked_hours, 3)
+        self.assertEqual(self.hours(self.ann, FRI), [3])
+        self.assertEqual(self.Timer.get_timer()["id"], timer["id"])
+
     def test_off(self):
         """K25: off until the company turns it on."""
         self.assertFalse(

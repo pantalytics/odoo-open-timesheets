@@ -128,6 +128,21 @@ class TestBilling(BillingCase):
         result = self.save(self.ann, self.ann, MON, 4)
         self.assertEqual(result["week"]["billing"]["billable"], 4)
 
+    def test_which_month_by_day_and_month(self):
+        """A month is that month, also when it starts at a weekend."""
+        week = self.week(self.ann)
+        for day, scale, month in (
+            ("2030-06-01", "month", "2030-06-01"),
+            ("2030-05-31", "day", "2030-05-01"),
+            ("2030-06-01", "week", "2030-05-01"),
+        ):
+            found = week.get_week(self.ann.id, day, scale)
+            self.assertEqual(found["scale"], scale)
+            self.assertEqual(found["billing"]["month"], month)
+        self.company.pan_billing_leaderboard = True
+        board = week.get_leaderboard("2030-06-01", "month")
+        self.assertEqual(board["month"], "2030-06-01")
+
     def test_which_month(self):
         """B05: a week over two months has the month of today, or that of most of its days."""
         months = {

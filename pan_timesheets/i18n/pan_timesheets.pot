@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261223\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 07:10+0000\n"
-"PO-Revision-Date: 2026-12-27 07:10+0000\n"
+"POT-Creation-Date: 2026-12-27 07:42+0000\n"
+"PO-Revision-Date: 2026-12-27 07:42+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -1033,6 +1033,12 @@ msgstr ""
 #: model:ir.actions.client,name:pan_timesheets.action_team_grid
 #: model:ir.ui.menu,name:pan_timesheets.menu_team_grid
 msgid "Team"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/wizard/merge.py:0
+msgid "That makes more than 24 hours on %s."
 msgstr ""
 
 #. module: pan_timesheets
