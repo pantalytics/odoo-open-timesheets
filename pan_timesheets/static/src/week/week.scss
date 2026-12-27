@@ -53,6 +53,41 @@
     }
 }
 
+// Thirty-one days beside each other on a common screen, or scrolled past the names of the lines.
+.pan_month_table {
+    min-width: 88rem;
+
+    .pan_week_title {
+        width: 15rem;
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: $o-view-background-color;
+    }
+    thead .pan_week_title {
+        z-index: 2;
+    }
+    .pan_week_total {
+        width: 5rem;
+    }
+    td:not(:last-child),
+    .pan_week_day {
+        padding-left: 0;
+        padding-right: 0;
+        font-size: 0.8125rem;
+    }
+    tfoot td:not(:last-child) {
+        font-size: 0.7rem;
+    }
+    .pan_row_notes {
+        white-space: normal;
+    }
+    .pan_cell .pan_cell_more {
+        right: 0.1rem;
+        font-size: 0.6rem;
+    }
+}
+
 .pan_cell {
     position: relative;
     height: 3rem;
@@ -109,6 +144,20 @@
 
 .pan_entry_reason {
     flex-shrink: 0;
+}
+
+.pan_day_tabs {
+    display: flex;
+}
+
+.pan_month_names,
+.pan_day_tabs.pan_month_tabs {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.pan_month_tabs .pan_day_tab {
+    padding: 0.15rem 0;
 }
 
 .pan_day_tab {

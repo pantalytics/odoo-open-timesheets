@@ -102,7 +102,7 @@ The simplest that a small company expects. Changing one is a change to this list
 | Reopen after invoicing | Reopening a week leaves invoiced hours approved, says how many, and opens the rest, so what was forgotten can be added. With nothing to open nothing changes: forgotten hours go on another day. Hours stay approved only for an invoice they are on themselves, until it is cancelled or credited in full |
 | Sales order item of approved hours | A salesperson may still change it: it says who pays, not how long it took |
 | Deleting an employee with approved hours | Refused; archive instead |
-| Not there | Submitting, a merge wizard, planned hours in the grid, working without a connection for longer: what was typed stays in its cell and is sent when the connection is back, but not after the page is closed, and it asks before that |
+| Not there | Submitting, planned hours in the grid, working without a connection for longer: what was typed stays in its cell and is sent when the connection is back, but not after the page is closed, and it asks before that |
 
 ## What an order delivers and invoices
 
@@ -182,7 +182,7 @@ For Migrate. The columns are those of Odoo 19.0. Not built or tried yet: these a
 | | `timesheet_mail_employee_nextdate`, `timesheet_mail_nextdate` | None: `pan_remind_employee_next` and `pan_remind_approver_next` follow from the three above |
 | `res.config.settings` | `timesheet_min_duration`, `timesheet_rounding` | `pan_timer_minimum` and `pan_timer_rounding` on every `res.company`. The settings table is temporary: Migrate reads the values where that database keeps them |
 | `hr.timesheet.stop.timer.confirmation.wizard` | `time_spent`, `timesheet_id`, `timesheet_name` | None: a wizard, nothing to keep. Its job is the question when a timer ran for more than 10 hours |
-| `hr_timesheet.merge.wizard` | `date`, `employee_id`, `encoding_uom_id`, `name`, `project_id`, `task_id`, `timesheet_ids`, `unit_amount` | None: a wizard, nothing to keep. Merging is not here: a timer adds to the entry of that day by itself, and the list behind a cell changes and deletes the rest |
+| `hr_timesheet.merge.wizard` | `date`, `employee_id`, `encoding_uom_id`, `name`, `project_id`, `task_id`, `timesheet_ids`, `unit_amount` | None: a wizard, nothing to keep. Merging is `pan.timesheet.merge`, a wizard too, and the list behind a cell changes and deletes the rest |
 | `timesheets.analysis.report` | `validated`, `validated_status` | `pan_approval_state` on the same report. A report, nothing to keep |
 | `timesheet.grid.mixin`, `project.project`, `project.task`, `res.users`, `ir.module.module` | no stored columns | Nothing to move |
 

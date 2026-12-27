@@ -34,6 +34,8 @@ class TimesheetWeek(models.AbstractModel):
             "first": str(first),
             "last": str(last),
             "today": str(fields.Date.context_today(self)),
+            # Where in its week the first day is.
+            "offset": (first - week_of(company, first)[0]).days,
             "previous": str(period_of(company, before, scale)[0]),
             "next": str(last + timedelta(days=1)),
             "employee": False,

@@ -1301,3 +1301,127 @@ msgstr "Deze uren zijn intussen goedgekeurd en niet gewijzigd."
 #: code:addons/pan_timesheets/static/src/week/week.js:0
 msgid "These hours are invoiced and stay approved."
 msgstr "Deze uren zijn gefactureerd en blijven goedgekeurd."
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Month"
+msgstr "Maand"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Previous Day"
+msgstr "Vorige dag"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Next Day"
+msgstr "Volgende dag"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Previous Month"
+msgstr "Vorige maand"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Next Month"
+msgstr "Volgende maand"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Suggested, deadline %s"
+msgstr "Voorstel, deadline %s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Suggested, planned"
+msgstr "Voorstel, gepland"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Suggested, recent"
+msgstr "Voorstel, recent"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "%(over)s over the allocated %(allocated)s"
+msgstr "%(over)s meer dan de toegewezen %(allocated)s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "%(left)s left of %(allocated)s"
+msgstr "Nog %(left)s van %(allocated)s"
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Allocated %(allocated)s, spent %(spent)s"
+msgstr "Toegewezen %(allocated)s, besteed %(spent)s"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Merge"
+msgstr "Samenvoegen"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Select at least two entries to merge."
+msgstr "Kies minstens twee regels om samen te voegen."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Only timesheets can be merged."
+msgstr "Alleen urenregels kunnen worden samengevoegd."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Entries of different employees cannot be merged."
+msgstr "Regels van verschillende werknemers kunnen niet worden samengevoegd."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Time off cannot be merged."
+msgstr "Verlof kan niet worden samengevoegd."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Invoiced entries cannot be merged."
+msgstr "Gefactureerde regels kunnen niet worden samengevoegd."
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "These entries cannot be merged, they differ in: %s"
+msgstr "Deze regels kunnen niet worden samengevoegd, ze verschillen in: %s"
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/calendar_create.py:0
+msgid "Not created, already approved: %s"
+msgstr "Niet aangemaakt, al goedgekeurd: %s"
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_pan_timesheet_merge
+msgid "Merge Timesheets"
+msgstr "Urenregels samenvoegen"
+
+#. module: pan_timesheets
+#: model:ir.actions.client,name:pan_timesheets.action_team_grid
+msgid "Team"
+msgstr "Team"

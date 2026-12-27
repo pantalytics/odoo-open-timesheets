@@ -1,0 +1,74 @@
+// Copyright 2026 Pantalytics B.V.
+// License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+.pan_team_grid {
+    background: $o-view-background-color;
+}
+
+.pan_grid_table {
+    table-layout: fixed;
+    min-width: 60rem;
+    font-variant-numeric: tabular-nums;
+
+    > :not(caption) > * > * {
+        vertical-align: middle;
+    }
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: $o-view-background-color;
+    }
+    .pan_grid_name {
+        width: 26%;
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        padding-left: map-get($spacers, 3);
+        background: $o-view-background-color;
+    }
+    thead .pan_grid_name {
+        z-index: 2;
+    }
+    .pan_grid_sum {
+        width: 9rem;
+        padding-right: map-get($spacers, 3);
+    }
+    .pan_today {
+        background: rgba($o-action, 0.08);
+    }
+    .pan_off {
+        background: rgba($black, 0.03);
+    }
+    .pan_grid_link {
+        cursor: pointer;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+    // Thirty-one days beside each other on a common screen, or scrolled past the names.
+    &.pan_grid_month {
+        min-width: 88rem;
+
+        .pan_grid_name {
+            width: 14rem;
+        }
+        .pan_grid_day,
+        .pan_grid_cell {
+            padding-left: 0;
+            padding-right: 0;
+            font-size: 0.75rem;
+        }
+        .pan_grid_sum {
+            width: 9rem;
+        }
+        tfoot .pan_grid_cell {
+            font-size: 0.65rem;
+        }
+    }
+}
+
+.pan_grid_days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}

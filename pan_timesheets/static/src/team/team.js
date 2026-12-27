@@ -10,6 +10,7 @@ import { useSetupAction } from "@web/search/action_hook";
 import { Layout } from "@web/search/layout";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { formatPeriod, formatValue } from "../format";
+import { periodTitles } from "../scale";
 import { keepStart, takeStart } from "../start_day";
 
 const MODEL = "pan.timesheet.week";
@@ -58,7 +59,7 @@ export class TimesheetTeam extends Component {
     get navigation() {
         const move = (day, days) => serializeDate(deserializeDate(day).plus({ days }));
         const { first, last, today } = this.state.team;
-        return { previous: move(first, -1), next: move(last, 1), today };
+        return { previous: move(first, -1), next: move(last, 1), today, ...periodTitles("week") };
     }
 
     get waiting() {

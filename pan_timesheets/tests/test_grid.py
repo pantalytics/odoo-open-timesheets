@@ -3,7 +3,7 @@
 import logging
 from datetime import date, datetime, timedelta
 
-from freezegun.api import real_perf_counter
+import freezegun.api
 
 from odoo.exceptions import AccessError, UserError
 
@@ -357,9 +357,9 @@ class TestTeamGrid(TimesheetCase):
         self.env.flush_all()
         self.env.invalidate_all()
         # The clock of the tests stands still, this one does not.
-        start = real_perf_counter()
+        start = freezegun.api.real_perf_counter()
         month = self.grid(self.boss, scale="month")
-        took = real_perf_counter() - start
+        took = freezegun.api.real_perf_counter() - start
         self.assertEqual(len(month["people"]), 30)
         total = sum(
             hours
