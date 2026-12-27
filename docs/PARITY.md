@@ -14,11 +14,11 @@ public pages only. `there`, `partly`, `missing`, `not doing`. Every `there` has 
 | Totals against the working hours, in colour | there | |
 | Time left of the allocated hours of a task, in the grid | missing | To build |
 | Timer: start, stop, rounding, minimum | there | |
-| The project of your last entries is chosen at the start | missing | To build |
-| Keys: Enter starts and stops, a letter per row, Shift and the letter adds 15 minutes | missing | To build |
+| The project of your last entries is chosen at the start | there | |
+| Keys: Enter starts and stops, a letter per row, Shift and the letter adds 15 minutes | there | On a desk, in your own current week, the first 26 rows |
 | Timer in the top bar and on a task | there | |
-| Timer on a helpdesk ticket | missing | To build, for OCA `helpdesk_mgmt_timesheet` |
-| Timer starts when you check in | missing | To build, with Attendances |
+| Timer on a helpdesk ticket | there | `pan_timesheets_helpdesk`, with OCA `helpdesk_mgmt_timesheet` |
+| Timer starts when you check in | there | `pan_timesheets_attendance`, off until a company turns it on |
 | Approve per week, employee or entry; approved hours are locked | there | |
 | Everybody's hours in one grid for a manager | partly | Per employee; a team grid to build |
 | Reminders to employees and approvers | there | |
@@ -33,3 +33,12 @@ public pages only. `there`, `partly`, `missing`, `not doing`. Every `there` has 
 | Hours against planning | there | `pan_planning_project` in Open Planning |
 | Follow the activity on a computer or browser for suggestions | not doing | It watches people; few small companies in Europe may or want to |
 | An app for the phone, without a connection for longer | not doing | The week works on a phone and keeps what was typed until the connection is back |
+
+## Decisions
+
+| About | Choice, and why |
+|---|---|
+| The timer on a ticket | On OCA `helpdesk_mgmt_timesheet`, which has the ticket on the hours already. The Start buttons that come with it are hidden: one timer |
+| Checking out | Writes the hours of the attendance, so without lunch. It is never stopped by hours that cannot be written: the timer then waits for its user |
+| No project at check in | The internal project of the company |
+| A work order's clock (Open Field Service) | While it runs our timer pauses, and ours cannot be started: the same time is never written twice |
