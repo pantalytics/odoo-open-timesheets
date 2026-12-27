@@ -39,7 +39,8 @@ public pages only. `there`, `partly`, `missing`, `not doing`. Every `there` has 
 | About | Choice, and why |
 |---|---|
 | The timer on a ticket | On OCA `helpdesk_mgmt_timesheet`, which has the ticket on the hours already. The Start buttons that come with it are hidden: one timer |
-| Checking out | Writes the hours of the attendance, so without lunch. It is never stopped by hours that cannot be written: the timer then waits for its user |
+| Checking out | Writes the hours of the attendance, so without lunch. It is never stopped by hours that cannot be written: the timer then waits for its user. When an older timer waits already, it writes what the attendance of the day has above the hours on it, and tells the user what cannot be written |
+| A timer started during lunch | With check in on, the lunch of the working hours never counts as work: the hours of the day are those of the attendance |
 | No project at check in | The internal project of the company |
 | A work order's clock (Open Field Service) | While it runs our timer pauses, and ours cannot be started: the same time is never written twice |
 | Billing rate | Billable hours of the month against today's target, approved or not, rounded down. No history of targets |

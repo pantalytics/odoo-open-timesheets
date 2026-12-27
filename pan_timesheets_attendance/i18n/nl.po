@@ -61,3 +61,24 @@ msgstr "ID"
 #: model:ir.model,name:pan_timesheets_attendance.model_pan_timesheet_timer
 msgid "Timesheet Timer"
 msgstr "Timer urenstaat"
+
+#. module: pan_timesheets_attendance
+#. odoo-python
+#: code:addons/pan_timesheets_attendance/models/hr_employee.py:0
+msgid ""
+"%(hours)s of %(day)s are not on your timesheet. Fill them in yourself. "
+"%(why)s"
+msgstr ""
+"%(hours)s van %(day)s staat niet op je urenstaat. Vul het zelf in. %(why)s"
+
+#. module: pan_timesheets_attendance
+#. odoo-python
+#: code:addons/pan_timesheets_attendance/models/hr_employee.py:0
+msgid "Hours not written"
+msgstr "Uren niet geschreven"
+
+#. module: pan_timesheets_attendance
+#. odoo-python
+#: code:addons/pan_timesheets_attendance/models/hr_employee.py:0
+msgid "More than %s hours are not written by themselves."
+msgstr "Meer dan %s uur wordt niet vanzelf geschreven."

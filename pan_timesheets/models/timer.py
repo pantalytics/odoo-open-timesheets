@@ -263,6 +263,11 @@ class TimesheetTimer(models.Model):
         )
         return pytz.utc.localize(self.started_on).astimezone(zone).date()
 
+    @api.model
+    def _get_entry_domain(self):
+        """For another module: which entry without a description must not get hours of a timer."""
+        return []
+
     def _book(self, hours=None, day=None, uninstall=False):
         """Turn the timer into hours, with the rights of its user. At the uninstallation nobody can choose another day
         or project any more: the hours are written as they are. Of a forgotten one nobody knows them: it leaves 0 hours
@@ -323,6 +328,7 @@ class TimesheetTimer(models.Model):
                     ("unit_amount", "!=", 0),
                     ("pan_approval_state", "=", "open"),
                     *sources,
+                    *self._get_entry_domain(),
                 ],
                 limit=1,
             ).filtered(lambda line: not line.readonly_timesheet)

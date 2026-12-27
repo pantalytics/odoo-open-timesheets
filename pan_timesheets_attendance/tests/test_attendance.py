@@ -1,6 +1,7 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import json
+import logging
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -11,6 +12,7 @@ from odoo.addons.pan_timesheets.tests.common import FRI, MON, THU, USER, Timeshe
 from odoo.tests import HttpCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
+_logger = logging.getLogger(__name__)
 LOGGER = "odoo.addons.pan_timesheets_attendance.models.hr_employee"
 
 
@@ -66,6 +68,100 @@ class TestAttendance(TimesheetCase):
         self.assertEqual(attendance.worked_hours, 3)
         self.assertEqual(self.hours(self.ann, FRI), [3])
         self.assertEqual(self.Timer.get_timer()["id"], timer["id"])
+
+    def forget(self):
+        """In on Thursday and never out: on Friday, 8:00 in Amsterdam, that timer waits. In at 9:00."""
+        self.write_hours(self.ann, MON, 1)
+        self.change("10 08:00:00")
+        self.change("11 07:00:00")
+        self.change("11 08:00:00")
+        return self.Timer.get_timer()["id"]
+
+    def test_typed_beside_a_waiting_timer(self):
+        """K42: what the user typed is not written again."""
+        self.forget()
+        self.write_hours(self.ann, FRI, 2)
+        self.change("11 11:00:00")
+        self.assertEqual(self.hours(self.ann, FRI), [2, 1])
+        self.change("11 13:00:00")
+        self.write_hours(self.ann, FRI, 6)
+        self.change("11 14:00:00")
+        self.assertEqual(self.hours(self.ann, FRI), [2, 1, 6])
+
+    def test_not_written_is_told(self):
+        """K43: the day was approved meanwhile, and no timer is left to ask it."""
+        self.forget()
+        self.approve(self.boss, self.ann)
+        user = self.ann.user_id
+        told = [("partner_ids", "in", user.partner_id.ids)]
+        before = self.env["mail.message"].search(told)
+        self.assertTrue(self.change("11 11:00:00").check_out)
+        self.assertEqual(self.hours(self.ann, FRI), [])
+        message = self.env["mail.message"].search(told) - before
+        self.assertEqual(message.subject, "Hours not written")
+        self.assertIn("3:00", message.body)
+        self.assertIn("approved", message.body)
+
+    def test_check_out_by_odoo(self):
+        """K44: the timer ended when the attendance did, and the next day has one of its own."""
+        self.write_hours(self.ann, MON, 1)
+        attendance = self.change("10 08:00:00")
+        attendance.check_out = "2030-01-10 11:00:00"
+        self.change("11 08:00:00")
+        self.assertEqual(self.hours(self.ann, THU), [3])
+        self.assertFalse(self.Timer.get_timer()["paused"])
+        self.change("11 10:00:00")
+        self.assertEqual(self.hours(self.ann, FRI), [2])
+
+    def test_answered_while_checked_in(self):
+        """K45: a timer goes on from the check in, once the one of yesterday is answered."""
+        for answer in ("stop", "discard"):
+            with self.subTest(answer), self.env.cr.savepoint() as savepoint:
+                old = self.forget()
+                with freeze_time("2030-01-11 08:05:00"):
+                    if answer == "stop":
+                        shown = self.Timer.stop_timer(old, 8)["timer"]
+                    else:
+                        shown = self.Timer.discard_timer(old)["timer"]
+                self.assertEqual((shown["seconds"], shown["paused"]), (300, False))
+                self.change("11 10:00:00")
+                self.assertEqual(self.hours(self.ann, FRI), [2])
+                savepoint.rollback()
+
+    def test_lunch_of_an_early_timer(self):
+        """K46: started before the check in, lunch comes off too."""
+        with freeze_time("2030-01-11 06:55:00"):
+            self.Timer.start_timer(self.project.id)
+        attendance = self.change("11 07:00:00")
+        self.change("11 16:00:00")
+        self.assertEqual(attendance.worked_hours, 8)
+        self.assertAlmostEqual(self.hours(self.ann, FRI)[0], 8 + 5 / 60, 2)
+
+    def test_order_clock_beside_a_waiting_timer(self):
+        """K47: with Field Service, the hours of a work order are not written twice. The log says whether it was there."""
+        there = "pan.fsm.clock" in self.env
+        _logger.info("pan_timesheets branch: fieldservice %s", "on" if there else "off")
+        if not there:
+            return
+        self.forget()
+        user = self.ann.user_id
+        user.group_ids += self.env.ref("pan_field_service.group_technician")
+        person = self.env["fsm.person"].create({"partner_id": user.partner_id.id})
+        ada = self.env["res.partner"].create({"name": "Ada", "is_company": True})
+        location = self.env["fsm.location"].create({"name": "Ada", "owner_id": ada.id})
+        order = self.env["fsm.order"].create(
+            {
+                "location_id": location.id,
+                "person_id": person.id,
+                "company_id": self.company.id,
+                "scheduled_date_start": "2030-01-11 08:00:00",
+            }
+        )
+        with freeze_time("2030-01-11 09:00:00"):
+            order.with_user(user).pan_action_start()
+        # Out while the clock of the order runs on.
+        self.change("11 11:00:00")
+        self.assertEqual(self.hours(self.ann, FRI), [1])
 
     def test_off(self):
         """K25: off until the company turns it on."""

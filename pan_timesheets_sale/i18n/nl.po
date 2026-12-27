@@ -379,3 +379,8 @@ msgstr "Gefactureerde regels kunnen niet worden samengevoegd."
 #: code:addons/pan_timesheets_sale/models/merge.py:0
 msgid "These entries cannot be merged, they differ in: %s"
 msgstr "Deze regels kunnen niet worden samengevoegd, ze verschillen in: %s"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_pan_timesheet_timer
+msgid "Timesheet Timer"
+msgstr "Timer urenstaat"

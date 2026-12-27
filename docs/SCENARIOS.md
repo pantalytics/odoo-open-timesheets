@@ -223,6 +223,7 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | I23 | Salesperson | Creates an invoice while all hours wait for approval | Says how many hours wait; otherwise the message of Odoo | must | unit, E33 |
 | I24 | Company | Installs this with credited invoices for a period or a lower quantity | Only hours that fit those invoices are marked; an order that is not certain is in the log | must | unit |
 | I25 | Anybody | Does all of this in a random order | The numbers of Odoo after every step; open hours never on a new invoice, approved ones once | must | unit: 4 series on every run, more by hand |
+| I26 | Employee | Uses the timer again after an entry of today was put on another order | A new entry, on the order of the task | must | unit |
 
 ## The timer with keys and other apps
 
@@ -263,6 +264,12 @@ Browser: `tools/e2e/timer.cjs`. K30 to K33 need `pan_field_service`, which is no
 | K36 | Employee | Uses a badge at the kiosk | As in the top bar | must | http |
 | K38 | Employee | Changes projects between check in and check out | Lunch comes off once | must | unit |
 | K39 | Employee | Forgot to check out yesterday, and works today | Yesterday's timer waits for an answer, today's hours are written on the project of the timer | must | unit |
+| K42 | Employee | Types hours while an old timer waits, then checks out | Only what is missing is added | must | unit |
+| K43 | Employee | Checks out on a day approved meanwhile, or after more than 10 hours, while an old timer waits | A message with the day and the hours | must | unit |
+| K44 | Employee | Forgot to check out, Odoo or the office did | The timer ended then; the next check in starts a new one | must | unit |
+| K45 | Employee | Answers yesterday's timer after checking in | Today's timer goes on from the check in | must | unit |
+| K46 | Employee | Started the timer just before the check in | Lunch comes off all the same | must | unit |
+| K47 | Technician | Checks out while an old timer waits and a work order's clock ran | No hour twice | must | unit, with Field Service by hand |
 | K40 | Employee | Moves hours into an approved week by the start time of the OCA | Refused | must | unit |
 | K41 | Approver | Has the Approve or Merge dialog open, and another user calls it over RPC | Refused: not read, not changed | must | unit |
 | K37 | Company | Looks for the setting | With the timer, in Timesheets | | e2e |

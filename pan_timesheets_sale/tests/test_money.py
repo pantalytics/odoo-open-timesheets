@@ -216,6 +216,24 @@ class TestMoney(SaleCase):
         self.approve(self.two)
         self.assertEqual(self.numbers(), (12, 6, 6))
 
+    def test_timer_after_another_item(self):
+        """I26: somebody moved the first entry to another order; what comes after is of the task's own."""
+        (self.one | self.two).unlink()
+        other = self.order.copy()
+        other.action_confirm()
+        Timer = self.env["pan.timesheet.timer"].with_user(self.worker)
+        for hours in (2, 3):
+            started = Timer.start_timer(self.task.project_id.id, self.task.id)
+            Timer.stop_timer(started["timer"]["id"], hours)
+            made = self.env["account.analytic.line"].search(
+                [("task_id", "=", self.task.id), ("name", "=", "/")], order="id"
+            )
+            if hours == 2:
+                entry = made[-1]
+                entry.write({"so_line": other.order_line.id, "is_so_line_edited": True})
+        self.assertEqual((entry.so_line, entry.unit_amount), (other.order_line, 2))
+        self.assertEqual((made[-1].so_line, made[-1].unit_amount), (self.item, 3))
+
     def test_forgotten_timer_at_uninstall(self):
         """X11: hours nobody knows are never billable hours."""
         from odoo.addons.pan_timesheets.hooks import uninstall_hook
