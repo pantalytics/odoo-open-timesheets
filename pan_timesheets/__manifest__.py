@@ -2,7 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 {
     "name": "Open Timesheets",
-    "summary": "Fill in the week, a timer, approval that locks the hours, reminders, hours against the contract",
+    "summary": "Weekly timesheets with a timer, approval that locks the hours, reminders, and hours against the contract",
     "version": "19.0.1.0.0",
     "category": "Services/Timesheets",
     "author": "Pantalytics B.V.",
