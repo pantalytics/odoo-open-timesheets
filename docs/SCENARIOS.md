@@ -228,7 +228,7 @@ Browser: `tools/e2e/timer.cjs`. K30 to K33 need `pan_field_service`, which is no
 | K30 | Technician | Runs the clock of a work order next to the timer | The timer stands still meanwhile: no hour twice | must | unit, by hand |
 | K31 | Technician | Starts the timer while a work order runs | Refused, with the name of the order | must | unit, by hand |
 | K32 | Approver | Approves hours of a work order | The time on the order is locked too | must | unit, by hand |
-| K33 | Technician | Stops a work order on a day that is approved | ✗ refused, so the order cannot be stopped: for Field Service to change | must | by hand |
+| K33 | Technician | Stops a work order on a day that is approved | The hours go to the nearest open day, and the order says so (Field Service from 19.0.1.9.0) | must | by hand |
 | K35 | Manager | Opens Odoo's hours against attendance | Approved and open hours both count | | unit |
 | K36 | Employee | Uses a badge at the kiosk | As in the top bar | must | http |
 | K37 | Company | Looks for the setting | With the timer, in Timesheets | | e2e |
