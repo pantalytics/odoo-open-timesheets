@@ -116,7 +116,11 @@ class TestMerge(TimesheetCase):
             return
         self.assertIn("ticket_id", self.Line._pan_get_merge_fields())
         ticket = self.env["helpdesk.ticket"].create(
-            {"name": "Ticket", "description": "Ticket"}
+            {
+                "name": "Ticket",
+                "description": "Ticket",
+                "project_id": self.project.id,
+            }
         )
         self.one.sudo().ticket_id = ticket
         self.assertRefused(self.one | self.two, "differ in")

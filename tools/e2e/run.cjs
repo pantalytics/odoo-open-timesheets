@@ -237,6 +237,8 @@ const wide = (seat) => seat.page.evaluate(() => document.documentElement.scrollW
         await person(boss, Ann).locator(".badge").waitFor();
         await boss.page.click("button[title='Next Week']");
         await boss.page.locator(".o_notification", {hasText: Bob.name}).waitFor({state: "detached"});
+        // The next week is there first: Previous goes back from what is on the screen.
+        await boss.settle();
         await boss.page.click("button[title='Previous Week']");
         await person(boss, Ann).locator(".badge").waitFor();
         const states = [await person(boss, Ann).innerText(), await person(boss, Bob).innerText()];
