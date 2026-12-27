@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Project-Id-Version: Odoo Server 19.0-20261223\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:26+0000\n"
-"PO-Revision-Date: 2026-12-26 18:26+0000\n"
+"POT-Creation-Date: 2026-12-27 07:08+0000\n"
+"PO-Revision-Date: 2026-12-27 07:08+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -109,6 +109,12 @@ msgstr ""
 #. module: pan_timesheets
 #: model:ir.model.constraint,message:pan_timesheets.constraint_res_company_pan_remind_check
 msgid "A reminder goes out 1 to 28 days after the end."
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer_source.py:0
+msgid "A timer cannot run on this."
 msgstr ""
 
 #. module: pan_timesheets
@@ -536,6 +542,12 @@ msgid "ID"
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week_keys.xml:0
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__kind
 msgid "Kind"
 msgstr ""
@@ -554,6 +566,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__write_date
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__write_date
 msgid "Last Updated on"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week_keys.js:0
+msgid "Letter: start or stop. Shift and the letter: add %s."
 msgstr ""
 
 #. module: pan_timesheets
@@ -865,6 +883,11 @@ msgid "Stop Timer"
 msgstr ""
 
 #. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__stopped_on
+msgid "Stopped On"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__7
 msgid "Sunday"
 msgstr ""
@@ -972,6 +995,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_timesheets/models/analytic_line.py:0
 msgid "These hours were used and stay approved."
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer_source.py:0
+msgid "This is not there any more."
 msgstr ""
 
 #. module: pan_timesheets
@@ -1183,6 +1212,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 msgid "Which day?"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/timer_clock.py:0
+msgid "You are working on %s. Stop it first."
 msgstr ""
 
 #. module: pan_timesheets
