@@ -194,6 +194,45 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | I24 | Company | Installs this with credited invoices for a period or a lower quantity | Only hours that fit those invoices are marked; an order that is not certain is in the log | must | unit |
 | I25 | Anybody | Does all of this in a random order | The numbers of Odoo after every step; open hours never on a new invoice, approved ones once | must | unit: 4 series on every run, more by hand |
 
+## The timer with keys and other apps
+
+Browser: `tools/e2e/timer.cjs`. K30 to K33 need `pan_field_service`, which is not in CI: run by hand with both installed.
+
+| Id | Who | What | Expected | Must | How |
+|---|---|---|---|---|---|
+| K01 | Employee | Opens the timer | The project most used in the last five entries | | unit, e2e |
+| K02 | Employee | Presses Enter in the timer | It starts, and stops | | js, e2e |
+| K03 | Employee | Presses the letter of a line in My Week | The timer starts and stops there | | js, e2e |
+| K04 | Employee | Shift and the letter | 15 minutes more today, or the rounding of the company; not over 24 hours | | unit, js, e2e |
+| K05 | Employee | Types a letter in a field | Only text; Escape leaves the field | must | js, e2e |
+| K06 | Employee | Turns the letters off | They stay off in this browser | | js, e2e |
+| K10 | Employee | Starts and stops on a ticket | Hours on the ticket, its project and task; its name in the top bar; one Start on the form | must | unit, e2e |
+| K11 | Employee | Works on two tickets of one task | An entry each | must | unit |
+| K12 | Anything | Ends the timer of a user | The hours are written | must | unit |
+| K13 | Anything | Ends one that cannot be written | It waits for its user and stands still | must | unit |
+| K14 | Employee | The ticket goes to another project while the timer runs | The hours go where the ticket is | must | unit |
+| K15 | Employee | The ticket is deleted while the timer runs | The time stays, on the project and task | must | unit |
+| K16 | Employee | Starts on a ticket that is not theirs to see, or on another record, over RPC | Refused | must | unit, http |
+| K17 | Approver | Approves hours on a ticket | Locked on the ticket too | must | unit |
+| K18 | Admin | Uninstalls with a timer on a ticket | The hours are written | must | unit, ci |
+| K20 | Employee | Has the timer of the OCA (`hr_timesheet_time_control`) installed too | One Start, ours | must | unit |
+| K21 | Employee | Had one of the OCA's running | It can be stopped, and ours adds nothing to it | must | unit |
+| K22 | Employee | Stops ours next to it | The hours have their start time | | unit |
+| K23 | Employee | Changes the entries of a cell with a running one of the OCA | It stays | must | unit |
+| K24 | Employee | Checks in and out, with the setting on | The timer starts and stops; the hours of the attendance, so without lunch | | unit, e2e |
+| K25 | Company | Leaves the setting off | Nothing happens | must | unit |
+| K26 | Employee | Never wrote hours, checks in and out | The hours go to the internal project | must | unit |
+| K27 | Employee | Checks out on an approved day, after 10 hours, or on a closed project | The check out goes on, the timer stands still and asks later | must | unit |
+| K28 | Employee | Has no user or no timesheets | Only the attendance | must | unit |
+| K29 | Anybody | Something in the timer fails | They get in and out | must | unit |
+| K30 | Technician | Runs the clock of a work order next to the timer | The timer stands still meanwhile: no hour twice | must | unit, by hand |
+| K31 | Technician | Starts the timer while a work order runs | Refused, with the name of the order | must | unit, by hand |
+| K32 | Approver | Approves hours of a work order | The time on the order is locked too | must | unit, by hand |
+| K33 | Technician | Stops a work order on a day that is approved | ✗ refused, so the order cannot be stopped: for Field Service to change | must | by hand |
+| K35 | Manager | Opens Odoo's hours against attendance | Approved and open hours both count | | unit |
+| K36 | Employee | Uses a badge at the kiosk | As in the top bar | must | http |
+| K37 | Company | Looks for the setting | With the timer, in Timesheets | | e2e |
+
 ## Around it
 
 | Id | Who | What | Expected | Must | How |

@@ -10,6 +10,9 @@ Approvals and others.
 |---|---|
 | `pan_timesheets/` | The app: week, timer, approval, reminders, contract |
 | `pan_timesheets_sale/` | Invoice approved hours only; installs itself with `sale_timesheet` |
+| `pan_timesheets_helpdesk/` | The timer on a ticket; installs itself with the OCA's `helpdesk_mgmt_timesheet` |
+| `pan_timesheets_attendance/` | The timer from check in to check out; installs itself with `hr_attendance` |
+| `pan_timesheets_time_control/` | One timer next to the OCA's `hr_timesheet_time_control`; installs itself with it |
 | `docs/SCENARIOS.md` | One line per expectation, with how it was run |
 | `docs/screens/` | Screenshots, made by the e2e script |
 | `tools/` | The checks below |
