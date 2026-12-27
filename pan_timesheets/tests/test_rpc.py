@@ -109,6 +109,9 @@ class TestRpc(HttpCase):
         for login, method, args in (
             ("bob", "get_week", [ann, self.today]),
             ("bob", "get_team", [self.today]),
+            ("bob", "get_week", [ann, self.today, "month"]),
+            ("bob", "get_team_grid", [self.today]),
+            ("portal", "get_team_grid", []),
             ("bob", "reopen_week", [self.today, ann]),
             ("ann", "approve_week", [self.today, [{"id": ann, "seen": ""}]]),
             ("portal", "get_week", []),

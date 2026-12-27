@@ -15,6 +15,7 @@
         "data/ir_cron.xml",
         "data/mail_templates.xml",
         "wizard/approve_views.xml",
+        "wizard/merge_views.xml",
         "views/analytic_line_views.xml",
         "views/approval_views.xml",
         "views/hr_employee_views.xml",
@@ -22,6 +23,7 @@
         "views/res_config_settings_views.xml",
         "report/timesheets_analysis_views.xml",
         "views/menus.xml",
+        "views/team_grid_views.xml",
     ],
     "assets": {
         "web.assets_backend": ["pan_timesheets/static/src/**/*"],

@@ -187,6 +187,76 @@ class TestConcurrent(BaseCase):
         self.assertEqual(len(lines), 1)
         self.assertIn(lines[0][0], (3, 5))
 
+    def test_merge_twice(self):
+        """G22: the hours once, whoever is first."""
+        with self.transaction() as env:
+            env[LINE].create(
+                [
+                    {
+                        "employee_id": self.ann_id,
+                        "project_id": self.project_id,
+                        "date": self.today,
+                        "unit_amount": hours,
+                    }
+                    for hours in (2, 3)
+                ]
+            )
+
+        def start(uid):
+            with self.transaction(uid) as env:
+                lines = env[LINE].search([("employee_id", "=", self.ann_id)])
+                return lines.action_pan_merge()["res_id"]
+
+        def merge(wizard_id):
+            return lambda env: (
+                env["pan.timesheet.merge"].browse(wizard_id).action_merge()
+            )
+
+        results = self.together(
+            *((uid, merge(start(uid))) for uid in (self.ann_uid, self.boss_uid))
+        )
+        refused = [result for result in results if isinstance(result, Exception)]
+        self.assertEqual(len(refused), 1)
+        self.assertEqual(self.state(), ([(5, "open")], False))
+
+    def test_merge_and_approve(self):
+        """G22: never approved hours that were not seen."""
+        with self.transaction() as env:
+            for hours in (2, 3):
+                env[LINE].create(
+                    {
+                        "employee_id": self.ann_id,
+                        "project_id": self.project_id,
+                        "date": self.today,
+                        "unit_amount": hours,
+                    }
+                )
+        with self.transaction(self.ann_uid) as env:
+            wizard_id = (
+                env[LINE]
+                .search([("employee_id", "=", self.ann_id)])
+                .action_pan_merge()["res_id"]
+            )
+
+        def approve(env):
+            people = env[WEEK].get_team(self.today)["people"]
+            [ann] = [row for row in people if row["id"] == self.ann_id]
+            return env[WEEK].approve_week(
+                self.today, [{"id": self.ann_id, "seen": ann["seen"]}]
+            )
+
+        self.together(
+            (
+                self.ann_uid,
+                lambda env: env["pan.timesheet.merge"].browse(wizard_id).action_merge(),
+            ),
+            (self.boss_uid, approve),
+        )
+        lines, closed = self.state()
+        self.assertTrue(closed)
+        self.assertEqual({state for __, state in lines}, {"approved"})
+        self.assertEqual(sum(hours for hours, __ in lines), 5)
+
     def test_copy_twice(self):
         """W08"""
         day = fields.Date.to_date(self.today)

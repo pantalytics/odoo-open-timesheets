@@ -7,7 +7,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Domain
 
-from ..tools import days_between, fingerprint, week_of
+from ..tools import days_between, fingerprint, period_of, week_of
 from .reminder import USER
 
 MAX_HOURS = 24
@@ -23,14 +23,18 @@ class TimesheetWeek(models.AbstractModel):
     # What the screen calls
 
     @api.model
-    def get_week(self, employee_id=False, day=False):
+    def get_week(self, employee_id=False, day=False, scale="week"):
+        """The hours of the week with this day in it, or of the day or month."""
         employee = self._get_employee(employee_id)
-        first, last = week_of(employee.company_id or self.env.company, day)
+        company = employee.company_id or self.env.company
+        first, last = period_of(company, day, scale)
+        before = first - timedelta(days=1)
         week = {
+            "scale": scale if scale in ("day", "month") else "week",
             "first": str(first),
             "last": str(last),
             "today": str(fields.Date.context_today(self)),
-            "previous": str(first - timedelta(days=7)),
+            "previous": str(period_of(company, before, scale)[0]),
             "next": str(last + timedelta(days=1)),
             "employee": False,
         }
@@ -72,7 +76,9 @@ class TimesheetWeek(models.AbstractModel):
             "can_approve": can_approve,
             "can_reopen": can_approve
             and bool(closed or approved - approved._pan_get_used()),
-            "state": self._get_state(lines, closed, days),
+            "state": self._get_state(
+                lines, closed, days, scale == "month" and contract
+            ),
             "approvals": [
                 {
                     "name": approval.approved_by_id.name or "",
@@ -84,7 +90,9 @@ class TimesheetWeek(models.AbstractModel):
         }
 
     @api.model
-    def save_cell(self, employee_id, project_id, task_id, date, seen, lines):
+    def save_cell(
+        self, employee_id, project_id, task_id, date, seen, lines, scale="week"
+    ):
         """Make the hours of one day on one project and task as in ``lines``: a list of ``{id, value, name}``, new
         ones without an id. What is not in it is deleted. Nothing happens when the hours are not as ``seen``."""
         employee = self._get_employee(employee_id)
@@ -102,7 +110,7 @@ class TimesheetWeek(models.AbstractModel):
         if not changed:
             wanted = self._read_values(employee, lines, current)
             self._write_cell(employee, project_id, task_id, day, current, wanted)
-        return {"changed": changed, "week": self.get_week(employee.id, day)}
+        return {"changed": changed, "week": self.get_week(employee.id, day, scale)}
 
     # Who
 
@@ -231,7 +239,14 @@ class TimesheetWeek(models.AbstractModel):
     @api.model
     def _get_contract(self, employees, first, last, lines):
         """The hours to compare with the total. Entries made of leave are in that total, so they count here too."""
-        contract = employees._pan_expected_hours(first, last)
+        contract = {}
+        for company, group in employees.grouped("company_id").items():
+            # Flexible hours are so many a week: a day or a month has what its weeks give it.
+            start, stop = week_of(company, first)[0], week_of(company, last)[1]
+            for employee_id, hours in group._pan_expected_hours(start, stop).items():
+                contract[employee_id] = hours and {
+                    day: value for day, value in hours.items() if first <= day <= last
+                }
         for line in lines:
             hours = contract[line.employee_id.id]
             if hours is not None and line.pan_approval_state == "time_off":
@@ -239,15 +254,26 @@ class TimesheetWeek(models.AbstractModel):
         return contract
 
     @api.model
-    def _get_state(self, lines, closed, days):
+    def _get_state(self, lines, closed, days, contract=None):
         waiting = self._has_hours(
             lines.filtered(lambda line: line.pan_approval_state == "open")
         )
-        if closed.issuperset(days):
+        has_approved = "approved" in lines.mapped("pan_approval_state")
+        return self._choose_state(waiting, has_approved, closed, days, contract)
+
+    @api.model
+    def _choose_state(self, waiting, has_approved, closed, days, contract=None):
+        """A week is approved when it was closed, up to the day that was done. With the ``contract`` of a month also
+        the weeks before and after that one have to be: every working day up to today."""
+        today = fields.Date.context_today(self)
+        asked = {
+            day for day, hours in (contract or {}).items() if hours and day <= today
+        }
+        if closed.issuperset(days) or (
+            closed and not waiting and closed.issuperset(asked)
+        ):
             return "approved"
-        if closed and not waiting:
-            return "approved"
-        if closed or "approved" in lines.mapped("pan_approval_state"):
+        if closed or has_approved:
             return "partly"
         return "open"
 
@@ -311,22 +337,27 @@ class TimesheetWeek(models.AbstractModel):
                 ],
             }
         if suggest:
-            week = timedelta(days=7)
+            # From the start of last week, also when only a day or a month is shown.
+            start = week_of(employee.company_id, first)[0] - timedelta(days=7)
             previous = self._search_lines(
-                employee, first - week, first - timedelta(days=1)
+                employee, start, first - timedelta(days=1)
             ).filtered(lambda line: line.pan_approval_state != "time_off")
             usable = self._get_usable(previous)
             for line in previous:
                 key = (line.project_id, line.task_id)
                 if key not in rows and (key[0].id, key[1].id) in usable:
                     rows[key] = self._new_row(*key)
-        return sorted(
+        result = sorted(
             rows.values(),
             key=lambda row: (
                 row["project"]["name"].lower(),
                 (row["task"] or {"name": ""})["name"].lower(),
             ),
         )
+        if suggest:
+            known = {(project.id, task.id) for project, task in rows}
+            result += self._get_suggestions(employee, first, max(suggest), known)
+        return self._add_allocated(result, unit)
 
     @api.model
     def _new_row(self, project, task):
@@ -334,6 +365,7 @@ class TimesheetWeek(models.AbstractModel):
             "project": {"id": project.id, "name": project.sudo().display_name},
             "task": task.id and {"id": task.id, "name": task.sudo().display_name},
             "locked": not self._can_add(project, task),
+            "suggested": False,
             "cells": {},
         }
 
