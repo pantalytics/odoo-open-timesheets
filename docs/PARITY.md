@@ -49,3 +49,20 @@ public pages only. `there`, `partly`, `missing`, `not doing`. Every `there` has 
 | Approve, Reopen and Copy Last Week | Only on the week, as they are about a week. A month is Approved when every working day up to today is |
 | A suggested row | Says why it is there and writes nothing. No new ones appear while somebody types |
 | Merging | One employee, and only entries with the same ticket and order item; the last date and the project and task with the most hours are proposed |
+
+## Bringing data in from Enterprise
+
+For who writes the import. Hours are Odoo's own `account.analytic.line`, so they need nothing. The rest:
+
+| What | Fill in |
+|---|---|
+| Hours a person has to bill in a month | `hr.employee.pan_billable_target`, in hours |
+| Billing rate, leaderboard | `res.company.pan_billing_rate`, `pan_billing_leaderboard` |
+| Tips on the leaderboard | `pan.timesheet.tip.text` |
+| The ticket of an entry | `account.analytic.line.ticket_id` |
+| A timer that runs | `pan.timesheet.timer`, one per user. Better stopped before the import |
+
+- The week view stores nothing of its own.
+- Name the modules that install by themselves in the list to install: `-u` on a database that is there does not
+  add them.
+- Not run with the data of a real Enterprise database.
