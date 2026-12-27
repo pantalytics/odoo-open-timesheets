@@ -20,15 +20,7 @@ class TimesheetWeek(models.AbstractModel):
             raise AccessError(self.env._("You do not approve timesheets."))
         company = self.env.company
         first, last = week_of(company, day)
-        Employee = self.env["hr.employee"].sudo()
-        mine = Employee._pan_approvable_domain()
-        employees = Employee.with_user(self.env.user).sudo().search(mine)
-        # Somebody who left last week still has hours to approve.
-        left = Employee.with_context(active_test=False).search(
-            mine & Domain("active", "=", False)
-        )
-        week = timedelta(days=7)
-        employees |= self._search_lines(left, first - week, last + week).employee_id
+        employees = self._get_team_employees(first, last)
         people = []
         for company, group in employees.grouped("company_id").items():
             # A company whose weeks start on another day has its own, the one that is most in this one.
@@ -43,6 +35,20 @@ class TimesheetWeek(models.AbstractModel):
             "can_open_employee": self.env["hr.employee"].has_access("read"),
             "people": sorted(people, key=lambda person: (person["name"] or "").lower()),
         }
+
+    @api.model
+    def _get_team_employees(self, first, last):
+        """Everybody this user approves. Somebody who left last week still has hours to approve."""
+        Employee = self.env["hr.employee"].sudo()
+        mine = Employee._pan_approvable_domain()
+        employees = Employee.with_user(self.env.user).sudo().search(mine)
+        left = Employee.with_context(active_test=False).search(
+            mine & Domain("active", "=", False)
+        )
+        week = timedelta(days=7)
+        return (
+            employees | self._search_lines(left, first - week, last + week).employee_id
+        )
 
     @api.model
     def _get_people(self, employees, first, last):

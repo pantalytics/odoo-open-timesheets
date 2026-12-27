@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<templates xml:space="preserve">
+    <t t-name="pan_timesheets.TeamGrid">
+        <Layout display="{ controlPanel: {} }" className="'pan_team_grid'">
+            <t t-set-slot="layout-actions">
+                <t t-call="pan_timesheets.PeriodNavigation">
+                    <t t-set="period_of" t-value="navigation" />
+                </t>
+                <ViewScaleSelector scales="scales" currentScale="state.grid.scale" setScale.bind="setScale" />
+            </t>
+            <div class="d-flex flex-wrap gap-2 px-3 py-2 align-items-center">
+                <div class="btn-group">
+                    <button class="pan_by_employee btn btn-secondary" t-att-class="{ active: !state.isByProject }" t-on-click="() => (this.state.isByProject = false)">Employee</button>
+                    <button class="pan_by_project btn btn-secondary" t-att-class="{ active: state.isByProject }" t-on-click="() => (this.state.isByProject = true)">Project</button>
+                </div>
+                <input class="pan_grid_search form-control w-auto" type="search" placeholder="Search..." aria-label="Search" t-model="state.search" />
+            </div>
+            <t t-set="shown" t-value="groups" />
+            <t t-set="columns" t-value="days" />
+            <div t-if="!shown.length" class="text-center text-muted py-5">
+                <t t-if="state.isByProject and !state.search">No hours yet</t>
+                <t t-else="">Nobody here</t>
+            </div>
+            <t t-elif="env.isSmall" t-call="pan_timesheets.TeamGridSmall" />
+            <t t-else="" t-call="pan_timesheets.TeamGridTable" />
+        </Layout>
+    </t>
+
+    <t t-name="pan_timesheets.TeamGridName">
+        <button class="pan_grid_toggle btn btn-link p-0 me-2" t-att-class="{ invisible: !group.children.length }" t-att-aria-expanded="state.open[group.key] ? 'true' : 'false'" t-att-aria-label="group.name" t-on-click="() => this.toggle(group)">
+            <i class="fa fa-fw" t-att-class="state.open[group.key] ? 'fa-caret-down' : 'fa-caret-right'" />
+        </button>
+        <button t-if="group.person" class="pan_grid_open btn btn-link p-0 text-truncate" t-att-title="group.name" t-on-click="() => this.open(group)" t-esc="group.name" />
+        <span t-else="" class="fw-bold text-truncate" t-att-title="group.name" t-esc="group.name" />
+        <span t-if="group.person" class="ms-2 flex-shrink-0"><t t-call="pan_timesheets.State"><t t-set="state_of" t-value="group.person.state" /></t></span>
+    </t>
+
+    <t t-name="pan_timesheets.TeamGridTotal">
+        <b class="pan_grid_total" t-esc="format(total(group.cells), group.unit)" />
+        <span t-if="group.person and contract(group) !== null" class="text-muted fw-normal"> / <t t-esc="format(contract(group), group.unit)" /></span>
+    </t>
+
+    <t t-name="pan_timesheets.TeamGridTable">
+        <table class="pan_grid_table table mb-0" t-att-class="{ pan_grid_month: state.grid.scale === 'month' }">
+            <thead>
+                <tr>
+                    <th class="pan_grid_name"><t t-if="state.isByProject">Project</t><t t-else="">Employee</t></th>
+                    <th t-foreach="columns" t-as="day" t-key="day.date" class="pan_grid_day text-center" t-att-class="{ pan_today: day.isToday, 'text-muted': day.isWeekend }">
+                        <div class="small" t-esc="day.weekday" />
+                        <div t-esc="day.number" />
+                    </th>
+                    <th class="pan_grid_sum text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <t t-foreach="shown" t-as="group" t-key="group.key">
+                    <tr class="pan_grid_group">
+                        <th class="pan_grid_name fw-normal"><div class="d-flex align-items-center"><t t-call="pan_timesheets.TeamGridName" /></div></th>
+                        <td
+                            t-foreach="columns"
+                            t-as="day"
+                            t-key="day.date"
+                            class="pan_grid_cell text-center"
+                            t-att-class="{ pan_today: day.isToday, pan_off: group.expected ? !group.expected[day.date] : day.isWeekend, 'text-danger': isShort(group, day.date), pan_grid_link: group.person }"
+                            t-on-click="() => group.person and this.open(group, day.date)"
+                            t-esc="cell(group, day.date)"
+                        />
+                        <td class="pan_grid_sum text-end text-nowrap"><t t-call="pan_timesheets.TeamGridTotal" /></td>
+                    </tr>
+                    <t t-if="state.open[group.key]">
+                        <tr t-foreach="group.children" t-as="child" t-key="child.key" class="pan_grid_child text-muted">
+                            <th class="pan_grid_name fw-normal text-truncate" t-att-title="child.name">
+                                <span class="ps-4">
+                                    <button t-if="!group.person" class="pan_grid_open btn btn-link p-0" t-on-click="() => this.open(child)" t-esc="child.name" />
+                                    <t t-else="" t-esc="child.name" />
+                                </span>
+                            </th>
+                            <td t-foreach="columns" t-as="day" t-key="day.date" class="pan_grid_cell pan_grid_link text-center" t-att-class="{ pan_today: day.isToday }" t-on-click="() => this.open(child, day.date)">
+                                <t t-if="child.cells[day.date] !== undefined" t-esc="format(child.cells[day.date], group.unit)" />
+                            </td>
+                            <td class="pan_grid_sum text-end" t-esc="format(total(child.cells), group.unit)" />
+                        </tr>
+                    </t>
+                </t>
+            </tbody>
+            <tfoot>
+                <t t-set="together" t-value="addUp(shown)" />
+                <tr class="fw-bold">
+                    <th class="pan_grid_name">Total</th>
+                    <td t-foreach="columns" t-as="day" t-key="day.date" class="pan_grid_cell text-center" t-att-class="{ pan_today: day.isToday }">
+                        <t t-if="together[day.date] !== undefined" t-esc="format(together[day.date], unit)" />
+                    </td>
+                    <td class="pan_grid_sum pan_grid_grand text-end" t-esc="format(total(together), unit)" />
+                </tr>
+            </tfoot>
+        </table>
+    </t>
+
+    <!-- On a phone the days of a week fit below a name. Those of a month do not: there its totals are. -->
+    <t t-name="pan_timesheets.TeamGridSmall">
+        <div class="pan_grid_cards border-top">
+            <div t-foreach="shown" t-as="group" t-key="group.key" class="pan_grid_group border-bottom px-3 py-2">
+                <div class="d-flex align-items-center">
+                    <t t-call="pan_timesheets.TeamGridName" />
+                    <span class="ms-auto ps-2 text-nowrap"><t t-call="pan_timesheets.TeamGridTotal" /></span>
+                </div>
+                <div t-if="state.grid.scale === 'week'" class="pan_grid_days mt-1">
+                    <button t-foreach="columns" t-as="day" t-key="day.date" class="btn p-0 text-center" t-att-class="{ pan_today: day.isToday }" t-att-disabled="!group.person" t-on-click="() => this.open(group, day.date)">
+                        <span class="d-block small text-muted" t-esc="day.weekday" />
+                        <span class="d-block small" t-att-class="{ 'text-danger': isShort(group, day.date) }" t-esc="cell(group, day.date) || '-'" />
+                    </button>
+                </div>
+                <t t-if="state.open[group.key]">
+                    <div t-foreach="group.children" t-as="child" t-key="child.key" class="pan_grid_child d-flex mt-1 text-muted">
+                        <button t-if="!group.person" class="pan_grid_open btn btn-link p-0 text-truncate" t-on-click="() => this.open(child)" t-esc="child.name" />
+                        <span t-else="" class="text-truncate" t-esc="child.name" />
+                        <span class="ms-auto ps-2" t-esc="format(total(child.cells), group.unit)" />
+                    </div>
+                </t>
+            </div>
+            <div class="d-flex px-3 py-2 fw-bold">
+                <span>Total</span>
+                <span class="pan_grid_grand ms-auto" t-esc="format(total(addUp(shown)), unit)" />
+            </div>
+        </div>
+    </t>
+</templates>

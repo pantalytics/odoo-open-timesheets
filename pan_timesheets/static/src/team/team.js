@@ -5,11 +5,13 @@ import { CheckBox } from "@web/core/checkbox/checkbox";
 import { serializeDate, deserializeDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
+import { Mutex } from "@web/core/utils/concurrency";
 import { useService } from "@web/core/utils/hooks";
 import { useSetupAction } from "@web/search/action_hook";
 import { Layout } from "@web/search/layout";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { formatPeriod, formatValue } from "../format";
+import { periodTitles } from "../scale";
 import { keepStart, takeStart } from "../start_day";
 
 const MODEL = "pan.timesheet.week";
@@ -24,6 +26,7 @@ export class TimesheetTeam extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.steps = new Mutex();
         this.notification = useService("notification");
         // Back from the week of somebody, the list is as it was left.
         const start = takeStart();
@@ -58,7 +61,7 @@ export class TimesheetTeam extends Component {
     get navigation() {
         const move = (day, days) => serializeDate(deserializeDate(day).plus({ days }));
         const { first, last, today } = this.state.team;
-        return { previous: move(first, -1), next: move(last, 1), today };
+        return { previous: move(first, -1), next: move(last, 1), today, ...periodTitles("week") };
     }
 
     get waiting() {
@@ -121,9 +124,10 @@ export class TimesheetTeam extends Component {
         this.state.team = team;
     }
 
-    goTo(day) {
+    /** "previous", "today" or "next", of what is there by then: a fast second click counts. */
+    goTo(step) {
         this.closeChanged();
-        return this.load(day);
+        return this.steps.exec(() => this.load(this.navigation[step]));
     }
 
     difference(person) {

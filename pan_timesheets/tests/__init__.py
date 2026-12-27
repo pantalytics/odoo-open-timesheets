@@ -12,3 +12,6 @@ from . import test_rpc
 from . import test_timer
 from . import test_timer_clock
 from . import test_week
+from . import test_calendar_create
+from . import test_grid
+from . import test_merge

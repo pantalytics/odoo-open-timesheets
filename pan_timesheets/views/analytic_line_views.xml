@@ -23,12 +23,10 @@
         <field name="model">account.analytic.line</field>
         <field name="inherit_id" ref="hr_timesheet.timesheet_view_tree_user" />
         <field name="arch" type="xml">
-            <list position="inside">
-                <header>
-                    <button name="action_pan_approve" type="object" string="Approve" groups="hr_timesheet.group_hr_timesheet_approver" />
-                    <button name="action_pan_reopen" type="object" string="Reopen" groups="hr_timesheet.group_hr_timesheet_approver" />
-                </header>
-            </list>
+            <button name="action_pan_merge" position="before">
+                <button name="action_pan_approve" type="object" string="Approve" groups="hr_timesheet.group_hr_timesheet_approver" />
+                <button name="action_pan_reopen" type="object" string="Reopen" groups="hr_timesheet.group_hr_timesheet_approver" />
+            </button>
         </field>
     </record>
     <record id="analytic_line_form" model="ir.ui.view">

@@ -15,3 +15,7 @@ from . import ir_http
 from . import week
 from . import week_approve
 from . import week_copy
+from . import week_suggest
+from . import team_grid
+from . import calendar_create
+from . import merge

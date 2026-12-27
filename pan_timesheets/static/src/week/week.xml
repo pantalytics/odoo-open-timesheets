@@ -5,11 +5,11 @@
     <t t-name="pan_timesheets.PeriodNavigation">
         <div class="d-flex align-items-center gap-2">
             <div class="btn-group">
-                <button class="btn btn-secondary" title="Previous Week" aria-label="Previous Week" t-on-click="() => this.goTo(period_of.previous)">
+                <button class="btn btn-secondary" t-att-title="period_of.previousTitle" t-att-aria-label="period_of.previousTitle" t-on-click="() => this.goTo('previous')">
                     <i class="oi oi-arrow-left" />
                 </button>
-                <button class="btn btn-secondary" t-on-click="() => this.goTo(period_of.today)">Today</button>
-                <button class="btn btn-secondary" title="Next Week" aria-label="Next Week" t-on-click="() => this.goTo(period_of.next)">
+                <button class="btn btn-secondary" t-on-click="() => this.goTo('today')">Today</button>
+                <button class="btn btn-secondary" t-att-title="period_of.nextTitle" t-att-aria-label="period_of.nextTitle" t-on-click="() => this.goTo('next')">
                     <i class="oi oi-arrow-right" />
                 </button>
             </div>
@@ -75,8 +75,13 @@
     <t t-name="pan_timesheets.RowTitle">
         <div class="d-flex align-items-center">
             <div class="flex-grow-1 text-truncate">
-                <div class="text-truncate" t-att-class="{ 'fw-bold': row.task }" t-att-title="row.project.name" t-esc="row.project.name" />
-                <div t-if="row.task" class="text-truncate" t-att-title="row.task.name" t-esc="row.task.name" />
+                <div class="text-truncate" t-att-class="{ 'fw-bold': row.task and !row.suggested, 'text-muted': row.suggested }" t-att-title="row.project.name" t-esc="row.project.name" />
+                <div t-if="row.task" class="text-truncate" t-att-class="{ 'text-muted': row.suggested }" t-att-title="row.task.name" t-esc="row.task.name" />
+                <t t-set="budget" t-value="allocated(row)" />
+                <div t-if="row.suggested or budget" class="pan_row_notes small text-muted text-truncate">
+                    <span t-if="row.suggested" class="pan_row_suggested me-2"><i class="fa fa-lightbulb-o me-1" /><t t-esc="suggestion(row)" /></span>
+                    <span t-if="budget" class="pan_row_allocated" t-att-class="{ 'text-danger': budget.isOver }" t-att-title="budget.title" t-esc="budget.text" />
+                </div>
                 <div t-foreach="reasons(row)" t-as="wrong" t-key="wrong.date" class="pan_row_reason small text-danger" t-esc="wrong.text" />
             </div>
             <button
@@ -95,18 +100,19 @@
         <Layout display="{ controlPanel: {} }" className="'pan_week'">
             <t t-set-slot="control-panel-always-buttons">
                 <t t-if="week.employee">
-                    <button t-if="week.can_approve and week.waiting" class="pan_approve btn text-nowrap btn-primary" t-att-disabled="state.isBusy" t-on-click="approve">Approve</button>
-                    <button t-if="canReopen" class="pan_reopen btn text-nowrap btn-secondary" t-att-disabled="state.isBusy" t-on-click="reopen">Reopen</button>
+                    <button t-if="scale === 'week' and week.can_approve and week.waiting" class="pan_approve btn text-nowrap btn-primary" t-att-disabled="state.isBusy" t-on-click="approve">Approve</button>
+                    <button t-if="scale === 'week' and canReopen" class="pan_reopen btn text-nowrap btn-secondary" t-att-disabled="state.isBusy" t-on-click="reopen">Reopen</button>
                     <t t-if="canEdit">
                         <button class="pan_add btn text-nowrap" t-att-class="week.can_approve ? 'btn-secondary' : 'btn-primary'" t-on-click="addLine">Add a Line</button>
-                        <button class="pan_copy btn text-nowrap btn-secondary" t-att-disabled="state.isBusy" t-on-click="copyLastWeek">Copy Last Week</button>
+                        <button t-if="scale === 'week'" class="pan_copy btn text-nowrap btn-secondary" t-att-disabled="state.isBusy" t-on-click="copyLastWeek">Copy Last Week</button>
                     </t>
                 </t>
             </t>
             <t t-set-slot="layout-actions">
                 <t t-call="pan_timesheets.PeriodNavigation">
-                    <t t-set="period_of" t-value="week" />
+                    <t t-set="period_of" t-value="navigation" />
                 </t>
+                <ViewScaleSelector scales="scales" currentScale="scale" setScale.bind="setScale" />
             </t>
             <div t-if="week.employee" t-ref="root" class="pan_week_body">
                 <div t-if="!week.is_own or week.state !== 'open'" class="d-flex align-items-center gap-2 px-3 py-2">
@@ -129,12 +135,14 @@
     </t>
 
     <t t-name="pan_timesheets.WeekTable">
-        <table class="pan_week_table table mb-0">
+        <!-- Once: a month has many cells. -->
+        <t t-set="shown" t-value="days" />
+        <table class="pan_week_table table mb-0" t-att-class="{ pan_month_table: scale === 'month' }">
             <thead>
                 <tr>
                     <th class="pan_week_title">Project</th>
                     <th
-                        t-foreach="days"
+                        t-foreach="shown"
                         t-as="day"
                         t-key="day.date"
                         class="pan_week_day text-center"
@@ -149,7 +157,7 @@
             <tbody>
                 <tr t-foreach="rows" t-as="row" t-key="rowKey(row)" class="pan_week_row">
                     <th class="pan_week_title fw-normal" t-call="pan_timesheets.RowTitle" />
-                    <td t-foreach="days" t-as="day" t-key="day.date" class="p-0" t-att-class="{ pan_today: day.isToday, pan_off: !day.expected }">
+                    <td t-foreach="shown" t-as="day" t-key="day.date" class="p-0" t-att-class="{ pan_today: day.isToday, pan_off: !day.expected }">
                         <Cell t-key="cellKey(row, day.date)"
                             cell="row.cells[day.date] || false"
                             unit="week.unit"
@@ -166,25 +174,25 @@
                     <td class="pan_week_total text-end fw-bold" t-esc="format(rowTotal(row))" />
                 </tr>
                 <tr t-if="!rows.length">
-                    <td t-att-colspan="days.length + 2" class="text-center text-muted py-5">No hours yet</td>
+                    <td t-att-colspan="shown.length + 2" class="text-center text-muted py-5">No hours yet</td>
                 </tr>
             </tbody>
             <tfoot>
                 <tr class="fw-bold">
                     <th class="pan_week_title">Total</th>
-                    <td t-foreach="days" t-as="day" t-key="day.date" class="pan_day_total text-center" t-att-class="{ pan_today: day.isToday, 'text-muted': !day.total }" t-esc="format(day.total)" />
+                    <td t-foreach="shown" t-as="day" t-key="day.date" class="pan_day_total text-center" t-att-class="{ pan_today: day.isToday, 'text-muted': !day.total }" t-esc="format(day.total)" />
                     <td class="pan_week_total pan_grand_total text-end" t-esc="format(total)" />
                 </tr>
                 <t t-if="expected !== null">
                     <tr class="text-muted">
                         <th class="pan_week_title fw-normal">Contract</th>
-                        <td t-foreach="days" t-as="day" t-key="day.date" class="text-center" t-att-class="{ pan_today: day.isToday }" t-esc="format(day.expected)" />
+                        <td t-foreach="shown" t-as="day" t-key="day.date" class="text-center" t-att-class="{ pan_today: day.isToday }" t-esc="format(day.expected)" />
                         <td class="pan_week_total pan_contract text-end" t-esc="format(expected)" />
                     </tr>
                     <tr>
                         <th class="pan_week_title fw-normal">Difference</th>
                         <td
-                            t-foreach="days"
+                            t-foreach="shown"
                             t-as="day"
                             t-key="day.date"
                             class="text-center"
@@ -199,7 +207,12 @@
     </t>
 
     <t t-name="pan_timesheets.WeekSmall">
-        <div class="pan_day_tabs d-flex border-bottom" role="tablist">
+        <!-- A month as a calendar: seven days beside each other are the most a phone has room for. -->
+        <div t-if="scale === 'month'" class="pan_month_names border-bottom">
+            <span t-foreach="days.slice(7 - blanks.length, 14 - blanks.length)" t-as="tab" t-key="tab.date" class="small text-muted text-center" t-esc="tab.weekday" />
+        </div>
+        <div t-if="scale !== 'day'" class="pan_day_tabs border-bottom" t-att-class="{ pan_month_tabs: scale === 'month' }" role="tablist">
+            <span t-foreach="blanks" t-as="blank" t-key="blank" />
             <button
                 t-foreach="days"
                 t-as="tab"
@@ -211,7 +224,7 @@
                 t-att-class="{ active: tab.date === state.day, pan_today: tab.isToday, 'text-muted': !tab.expected }"
                 t-on-click="() => (this.state.day = tab.date)"
             >
-                <span class="d-block small" t-esc="tab.weekday" />
+                <span t-if="scale !== 'month'" class="d-block small" t-esc="tab.weekday" />
                 <span class="d-block fw-bold" t-esc="tab.number" />
                 <span t-if="tab.isUnsaved" class="pan_tab_unsaved d-block small text-danger">
                     <i class="fa fa-exclamation-circle" title="Not Saved" />
@@ -246,8 +259,8 @@
                     <span t-if="expected !== null" class="text-muted"> / <t t-esc="format(day.expected)" /></span>
                 </span>
             </div>
-            <div class="d-flex justify-content-between">
-                <span>Week</span>
+            <div t-if="scale !== 'day'" class="d-flex justify-content-between">
+                <span t-esc="scales[scale].description" />
                 <span class="text-nowrap">
                     <b class="pan_grand_total" t-esc="format(total)" />
                     <span t-if="expected !== null" class="text-muted"> / <span class="pan_contract" t-esc="format(expected)" /></span>

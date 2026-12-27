@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261223\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 07:08+0000\n"
-"PO-Revision-Date: 2026-12-27 07:08+0000\n"
+"POT-Creation-Date: 2026-12-27 07:10+0000\n"
+"PO-Revision-Date: 2026-12-27 07:10+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -18,7 +18,19 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "%(left)s left of %(allocated)s"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
 msgid "%(name)s, %(day)s"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "%(over)s over the allocated %(allocated)s"
 msgstr ""
 
 #. module: pan_timesheets
@@ -133,6 +145,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 msgid "Add an Entry"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Allocated %(allocated)s, spent %(spent)s"
 msgstr ""
 
 #. module: pan_timesheets
@@ -306,6 +324,7 @@ msgstr ""
 #. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__create_uid
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__create_uid
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__create_uid
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__create_uid
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__create_uid
 msgid "Created by"
@@ -314,12 +333,14 @@ msgstr ""
 #. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__create_date
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__create_date
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__create_date
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__create_date
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__create_date
 msgid "Created on"
 msgstr ""
 
 #. module: pan_timesheets
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__date
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.approval_search
 msgid "Date"
 msgstr ""
@@ -336,6 +357,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 msgid "Day"
 msgstr ""
@@ -350,6 +372,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__name
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__name
 msgid "Description"
 msgstr ""
@@ -368,6 +391,7 @@ msgstr ""
 #: code:addons/pan_timesheets/static/src/week/week.js:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.merge_form
 msgid "Discard"
 msgstr ""
 
@@ -387,6 +411,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_lock__display_name
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__display_name
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_week__display_name
@@ -401,9 +426,11 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: code:addons/pan_timesheets/static/src/team_grid/team_grid.xml:0
 #: model:ir.model,name:pan_timesheets.model_hr_employee
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__employee_id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_lock__employee_id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__employee_id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__employee_id
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__pan_timesheet_reminder__kind__employee
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.approval_search
@@ -448,6 +475,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/week.js:0
 msgid "Entries kept, they were changed: %s"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Entries of different employees cannot be merged."
 msgstr ""
 
 #. module: pan_timesheets
@@ -530,6 +563,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_lock__id
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_week__id
@@ -539,6 +573,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_timesheets.field_resource_calendar_leaves__id
 #: model:ir.model.fields,field_description:pan_timesheets.field_timesheets_analysis_report__id
 msgid "ID"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Invoiced entries cannot be merged."
 msgstr ""
 
 #. module: pan_timesheets
@@ -555,6 +595,7 @@ msgstr ""
 #. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__write_uid
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__write_uid
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__write_uid
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__write_uid
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__write_uid
 msgid "Last Updated by"
@@ -563,6 +604,7 @@ msgstr ""
 #. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approval__write_date
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__write_date
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__write_date
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_reminder__write_date
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__write_date
 msgid "Last Updated on"
@@ -572,6 +614,19 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/week_keys.js:0
 msgid "Letter: start or stop. Shift and the letter: add %s."
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.analytic_line_list_merge
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.merge_form
+msgid "Merge"
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.model,name:pan_timesheets.model_pan_timesheet_merge
+msgid "Merge Timesheets"
 msgstr ""
 
 #. module: pan_timesheets
@@ -604,6 +659,12 @@ msgid "Monday"
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Month"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.actions.client,name:pan_timesheets.action_week
 #: model:ir.ui.menu,name:pan_timesheets.menu_week
 msgid "My Week"
@@ -624,6 +685,12 @@ msgid "Next Approver Reminder"
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Next Day"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_res_company__pan_remind_employee_next
 #: model:ir.model.fields,field_description:pan_timesheets.field_res_config_settings__pan_remind_employee_next
 msgid "Next Employee Reminder"
@@ -631,7 +698,13 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Next Month"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
 msgid "Next Week"
 msgstr ""
 
@@ -653,6 +726,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team_grid/team_grid.xml:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 msgid "No hours yet"
 msgstr ""
@@ -660,6 +734,7 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: code:addons/pan_timesheets/static/src/team_grid/team_grid.xml:0
 msgid "Nobody here"
 msgstr ""
 
@@ -696,6 +771,12 @@ msgid "Not copied, the day is approved: %s"
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/calendar_create.py:0
+msgid "Not created, already approved: %s"
+msgstr ""
+
+#. module: pan_timesheets
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.res_config_settings_view
 msgid "Not for hours that are typed"
 msgstr ""
@@ -703,6 +784,12 @@ msgstr ""
 #. module: pan_timesheets
 #: model:ir.model.constraint,message:pan_timesheets.constraint_pan_timesheet_lock_employee_uniq
 msgid "One per employee."
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Only timesheets can be merged."
 msgstr ""
 
 #. module: pan_timesheets
@@ -720,14 +807,28 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Previous Day"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
+msgid "Previous Month"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/scale.js:0
 msgid "Previous Week"
 msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team_grid/team_grid.xml:0
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__project_id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__project_id
 msgid "Project"
 msgstr ""
@@ -809,17 +910,20 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: code:addons/pan_timesheets/static/src/team_grid/team_grid.xml:0
 msgid "Search"
 msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/team/team.xml:0
+#: code:addons/pan_timesheets/static/src/team_grid/team_grid.xml:0
 msgid "Search..."
 msgstr ""
 
 #. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__seen
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__seen
 msgid "Seen"
 msgstr ""
 
@@ -827,6 +931,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/team/team.xml:0
 msgid "Select All"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Select at least two entries to merge."
 msgstr ""
 
 #. module: pan_timesheets
@@ -888,6 +998,24 @@ msgid "Stopped On"
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Suggested, deadline %s"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Suggested, planned"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-javascript
+#: code:addons/pan_timesheets/static/src/week/week.js:0
+msgid "Suggested, recent"
+msgstr ""
+
+#. module: pan_timesheets
 #: model:ir.model.fields.selection,name:pan_timesheets.selection__res_company__pan_week_start__7
 msgid "Sunday"
 msgstr ""
@@ -896,8 +1024,15 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/timer/timer.xml:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__task_id
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_timer__task_id
 msgid "Task"
+msgstr ""
+
+#. module: pan_timesheets
+#: model:ir.actions.client,name:pan_timesheets.action_team_grid
+#: model:ir.ui.menu,name:pan_timesheets.menu_team_grid
+msgid "Team"
 msgstr ""
 
 #. module: pan_timesheets
@@ -962,6 +1097,12 @@ msgid "There was nothing to copy."
 msgstr ""
 
 #. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "These entries cannot be merged, they differ in: %s"
+msgstr ""
+
+#. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/week.js:0
 msgid "These hours are approved now, and were not changed."
@@ -988,6 +1129,7 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-python
 #: code:addons/pan_timesheets/wizard/approve.py:0
+#: code:addons/pan_timesheets/wizard/merge.py:0
 msgid "These hours were changed meanwhile. Select them again."
 msgstr ""
 
@@ -1029,8 +1171,16 @@ msgstr ""
 #. module: pan_timesheets
 #. odoo-javascript
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__unit_amount
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.merge_form
 msgid "Time Spent"
+msgstr ""
+
+#. module: pan_timesheets
+#. odoo-python
+#: code:addons/pan_timesheets/models/merge.py:0
+msgid "Time off cannot be merged."
 msgstr ""
 
 #. module: pan_timesheets
@@ -1090,6 +1240,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_approve__line_ids
+#: model:ir.model.fields,field_description:pan_timesheets.field_pan_timesheet_merge__line_ids
 msgid "Timesheets"
 msgstr ""
 
@@ -1145,8 +1296,10 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
+#: code:addons/pan_timesheets/static/src/team_grid/team_grid.xml:0
 #: code:addons/pan_timesheets/static/src/week/week.xml:0
 #: model_terms:ir.ui.view,arch_db:pan_timesheets.approve_form
+#: model_terms:ir.ui.view,arch_db:pan_timesheets.merge_form
 msgid "Total"
 msgstr ""
 
@@ -1204,7 +1357,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-javascript
-#: code:addons/pan_timesheets/static/src/week/week.xml:0
+#: code:addons/pan_timesheets/static/src/scale.js:0
 msgid "Week"
 msgstr ""
 
@@ -1240,6 +1393,7 @@ msgstr ""
 
 #. module: pan_timesheets
 #. odoo-python
+#: code:addons/pan_timesheets/models/team_grid.py:0
 #: code:addons/pan_timesheets/models/week_approve.py:0
 msgid "You do not approve timesheets."
 msgstr ""

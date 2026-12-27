@@ -4,3 +4,4 @@ access_approve_approver,approve approver,model_pan_timesheet_approve,hr_timeshee
 access_lock_nobody,lock nobody,model_pan_timesheet_lock,base.group_system,0,0,0,0
 access_timer_nobody,timer nobody,model_pan_timesheet_timer,base.group_system,0,0,0,0
 access_reminder_nobody,reminder nobody,model_pan_timesheet_reminder,base.group_system,0,0,0,0
+access_merge_user,merge user,model_pan_timesheet_merge,hr_timesheet.group_hr_timesheet_user,1,1,1,1

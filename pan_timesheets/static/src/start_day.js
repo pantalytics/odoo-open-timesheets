@@ -26,20 +26,23 @@ if (link.has("company")) {
 }
 
 export function takeStart() {
-    const { day, filter, search } = start;
+    const { day, filter, search, scale } = start;
     start = {};
     return {
         day: /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? String(day) : false,
         filter: String(filter || ""),
         search: String(search ?? ""),
+        scale: ["day", "month"].includes(scale) ? scale : "",
     };
 }
 
-export function keepStart({ day, filter, search }) {
+export function keepStart({ day, filter, search, scale }) {
     router.replaceState({
         day,
         filter: filter || undefined,
         search: search || undefined,
+        // A day without one is that of a week, as in a mail.
+        scale: scale === "week" ? undefined : scale || undefined,
         company: undefined,
     });
 }

@@ -369,3 +369,13 @@ msgstr "Week van een urenstaat"
 #: model:ir.model,name:pan_timesheets_sale.model_account_move_reversal
 msgid "Account Move Reversal"
 msgstr "Boeking tegenboeken"
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/merge.py:0
+msgid "Invoiced entries cannot be merged."
+msgstr "Gefactureerde regels kunnen niet worden samengevoegd."
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/merge.py:0
+msgid "These entries cannot be merged, they differ in: %s"
+msgstr "Deze regels kunnen niet worden samengevoegd, ze verschillen in: %s"

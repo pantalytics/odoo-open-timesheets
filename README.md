@@ -14,8 +14,13 @@ not proven, so do not count on it.
 ## What it does
 
 - **My Week**: hours per project and task, with the totals of the day and the
-  week. Type, move with the arrows, add a line, copy last week and undo it. On a
-  phone one day at a time.
+  week. Type, move with the arrows, add a line, copy last week and undo it. By
+  day, week or month; on a phone one day at a time. It suggests your tasks with a
+  deadline or planned work, and shows what is left of their allocated time.
+- **Team**: the hours of everybody you approve in one grid, by employee or by
+  project, for a week or a month.
+- **Several at once**: choose days in the calendar and add hours to all of them,
+  or merge entries in the list into one.
 - **A timer** in the top bar, in the week and on a task. One per user, and it
   survives a reload. Rounding and a minimum per company. It opens on the project
   you use most, and Enter starts and stops it. In My Week every line has a
@@ -91,6 +96,7 @@ Odoo's own rights of Timesheets, nothing new to give out.
 | `tools/e2e/run.cjs` | Fills in and approves in a browser (Node, Playwright), also on a phone and with two tabs |
 | `tools/e2e/timer.cjs` | The timer with keys, on a ticket and from check in to check out |
 | `tools/e2e/billing.cjs` | The same for the billing rate and the leaderboard |
+| `tools/e2e/grid.cjs` | The same for day and month, the team, merging and the calendar |
 | `docs/DESIGN.md` | The goal, the decisions, and where the data of Enterprise goes |
 | `docs/SCENARIOS.md` | What people do with it and what goes wrong, and how each was run |
 

@@ -7,3 +7,4 @@ from . import test_money
 from . import test_rule
 from . import test_sale
 from . import test_random
+from . import test_merge

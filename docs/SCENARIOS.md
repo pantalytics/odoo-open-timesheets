@@ -7,6 +7,7 @@ one expectation somebody can check. `must`: a user leaves over it. The last colu
 - `unit`: an Odoo test; `js`: a JavaScript unit test; `http`: an Odoo test over HTTP or RPC
 - `both`: an Odoo test with two transactions at the same moment
 - `E01`: the check with that number in tools/e2e/run.cjs, in a browser
+- `G01`: the check with that number in tools/e2e/grid.cjs, in a browser
 - `ci`: tools/ci_test.sh does it on every run
 - `✗`: does not do what is expected, with the reason
 
@@ -50,6 +51,33 @@ Lines marked `*` are a choice that is in the list of choices in docs/DESIGN.md.
 | W32 | Employee | Goes back in the browser with a changed list of entries open, the way to close it on a phone | Asks, and names what is not saved; Stay keeps it | must | js, E37 |
 | W33 | Employee | Types something wrong on a wide screen or in a list of entries | The reason as text; the icon goes to that field | must | js, E34 |
 | W34 | Employee | Types while the approver approves | Said once: approved now, and not changed | | js |
+
+## Around the week
+
+| Id | Who | What | Expected | Must | How |
+|---|---|---|---|---|---|
+| G01 | Employee | Chooses Day, Week or Month | The same lines and totals of that period, remembered in this browser | must | unit, js, G01 |
+| G02 | Employee | Types in a day or a month | As in the week: an old screen writes nothing, and the answer is the same period | must | unit, js, G01, G02 |
+| G03 | Employee | Looks at a month with an approved week | Those days are locked, the others open; the contract of a day is the one its week gives it | must | unit |
+| G04 | Employee | Opens a period with an own open task that has its deadline or its planned work in it | It is there as a suggestion, with the reason; five at most, none they may not read, nothing written | must | unit, js, G04 |
+| G05 | Employee | Worked somewhere in the four weeks before last week | Suggested, the latest first, three at most | | unit |
+| G06 | Employee | Types in a suggestion | It is a line as any other, in its place; while they type nothing more is suggested | must | unit, js, G06 |
+| G07 | Employee | Has hours on a task with allocated time | What is left of it, over it in red, by everybody together; nothing for a task they may not read | must | unit, js, G07 |
+| G08 | Employee | Opens a mail about a week while they look at months | The week | must | js, G08 |
+| G09 | Employee | Chooses Month on a phone | The month as a calendar with the total of each day, below it the lines of the chosen day | must | js, G09 |
+| G10 | Approver | Opens Team | Everybody they approve, by day, against the contract, to unfold to projects and tasks | must | unit, js, G10 |
+| G11 | Approver | Opens Team | Nobody else; who left is there in the periods with hours; an employee who approves nobody is refused | must | unit |
+| G12 | Approver | Opens a month of 30 people and 3000 entries | Within 2 seconds | must | unit |
+| G13 | Approver | Groups Team by project | The projects, with the people below them | | js, G13 |
+| G14 | Approver | Clicks a name in Team | The same period of that person; Back returns to where they were | must | js, G14 |
+| G15 | Approver | Clicks a day in Team | The week of that person, to correct and approve | must | js, G15 |
+| G16 | Approver | Opens Team on a phone | A card per person, nothing to scroll sideways | must | G16 |
+| G20 | Employee | Merges entries in the list | One with the sum; day, project, task and description to choose | must | unit, G20 |
+| G21 | Employee | Merges approved entries, time off, of two employees, of two tickets, or into an approved day | Refused, and why | must | unit |
+| G22 | Employee | Merges twice, at once, or while it is approved | The hours are there once, and nothing is approved unseen | must | unit, both |
+| G23 | Employee | Merges invoiced entries, or with order items chosen by hand | Refused | must | unit |
+| G30 | Employee | Chooses several days in the calendar and adds hours | An entry on each working day | | unit |
+| G31 | Employee | Chooses approved days too | The others are written, the approved ones named; nothing about somebody else's | must | unit, G31 |
 
 ## Timer
 
