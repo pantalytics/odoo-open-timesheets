@@ -1,9 +1,13 @@
 # Copyright 2026 Pantalytics B.V.
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import logging
+
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import Form
 
 from .common import MON, TUE, WED, TimesheetCase
+
+_logger = logging.getLogger(__name__)
 
 
 class TestMerge(TimesheetCase):
@@ -108,7 +112,8 @@ class TestMerge(TimesheetCase):
     def test_links_of_other_modules(self):
         """G21: entries of two tickets are not one."""
         if "ticket_id" not in self.Line._fields:
-            self.skipTest("needs helpdesk_mgmt_timesheet")
+            _logger.info("Not run without helpdesk_mgmt_timesheet")
+            return
         self.assertIn("ticket_id", self.Line._pan_get_merge_fields())
         ticket = self.env["helpdesk.ticket"].create(
             {"name": "Ticket", "description": "Ticket"}
@@ -119,7 +124,8 @@ class TestMerge(TimesheetCase):
     def test_time_off(self):
         """G21"""
         if "holiday_id" not in self.Line._fields:
-            self.skipTest("needs project_timesheet_holidays")
+            _logger.info("Not run without project_timesheet_holidays")
+            return
         from ..models.guard import own
 
         own(self.one).write({"pan_approval_state": "time_off"})

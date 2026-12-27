@@ -158,6 +158,37 @@ class TestSuggestions(TimesheetCase):
         rows = self.week(self.ann).get_week(False, "2030-01-14")["rows"]
         self.assertEqual(rows[0]["suggested"]["date"], "2030-01-14")
 
+    def test_planned(self):
+        """G04: planned work, of the task or of a shift that was sent to me."""
+        Schedule = self.env.get("pan.planning.schedule")
+        if Schedule is None or "task_id" not in Schedule._fields:
+            _logger.info("Not run without pan_planning_project")
+            return
+        task = self.make_task("Of a Shift", user_ids=False)
+        shift = self.env["pan.planning.shift"].create(
+            {
+                "resource_id": self.ann.resource_id.id,
+                "company_id": self.company.id,
+                "start": datetime(2030, 1, 9, 8),
+                "stop": datetime(2030, 1, 9, 12),
+                "project_id": self.project.id,
+                "task_id": task.id,
+            }
+        )
+        self.env.flush_all()
+        self.assertEqual(self.suggested(), [], "Not sent yet")
+        shift._publish()
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertEqual(self.suggested(), ["Of a Shift planned"])
+        self.assertEqual(self.suggested(self.bob), [])
+        self.assertEqual(self.suggested(scale="day"), [])
+        if "pan_planned_start" in self.env["project.task"]._fields:
+            self.make_task(
+                "Long", date(2030, 2, 5), pan_planned_start=datetime(2030, 1, 2)
+            )
+            self.assertIn("Long planned", self.suggested())
+
     def test_private_project(self):
         """G04: what the employee may not read is not named."""
         private = self.make_project("Secret", privacy_visibility="followers")

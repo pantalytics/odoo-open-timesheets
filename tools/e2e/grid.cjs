@@ -134,6 +134,7 @@ const scale = async (seat, name) => {
         await boss.go(`odoo/team-timesheets?day=${s.day(-7)}`);
         const names = await boss.page.locator(".pan_grid_group .pan_grid_open").allInnerTexts();
         await group(boss, Ann.name).locator(".pan_grid_toggle").click();
+        await boss.page.locator(".pan_grid_child").first().waitFor();
         const children = await boss.page.locator(".pan_grid_child").allInnerTexts();
         const total = await group(boss, Ann.name).locator(".pan_grid_total").innerText();
         await shot(boss, "team-week");
@@ -144,6 +145,7 @@ const scale = async (seat, name) => {
         await boss.page.click(".pan_by_project");
         const project = group(boss, `Website ${RUN}`);
         await project.locator(".pan_grid_toggle").click();
+        await boss.page.locator(".pan_grid_child").first().waitFor();
         const people = await boss.page.locator(".pan_grid_child .pan_grid_open").allInnerTexts();
         await shot(boss, "team-project");
         await boss.page.click(".pan_by_employee");
@@ -254,6 +256,7 @@ const scale = async (seat, name) => {
         const seat = await sit(Boss.login, {phone: true});
         await seat.go(`odoo/team-timesheets?day=${s.day(-7)}`);
         await group(seat, Ann.name).locator(".pan_grid_toggle").click();
+        await seat.page.locator(".pan_grid_child").first().waitFor();
         await shot(seat, "phone-team");
         const isWide = await fits(seat);
         await scale(seat, "month");
