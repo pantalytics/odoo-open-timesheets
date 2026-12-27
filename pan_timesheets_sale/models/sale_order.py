@@ -68,6 +68,11 @@ class SaleOrder(models.Model):
         )
 
     def action_pan_to_approve(self):
-        action = self.action_view_timesheet()
+        """Not from Odoo's button for all hours: that needs rights on projects."""
+        self.check_access("read")
+        action = self.env["ir.actions.actions"]._for_xml_id(
+            "sale_timesheet.timesheet_action_from_sales_order"
+        )
         action["domain"] = list(self._pan_to_approve_domain())
+        action["context"] = {"is_timesheet": 1, "create": False}
         return action

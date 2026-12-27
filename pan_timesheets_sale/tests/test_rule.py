@@ -39,6 +39,11 @@ AS_ODOO = {
         "a8 invoice cancel invoice repost invoice",
         (8, 8, 0),
     ),
+    "replaced": ("a8 invoice modify b4 invoice", (12, 12, 0)),
+    "opened again, posted again, replaced, a period that was invoiced": (
+        "a8 invoice cancel redo:a repost modify b4 invoice:a",
+        (12, 8, 4),
+    ),
     "a period": ("a8 b4 invoice:b", (12, 4, 8)),
     "a period without hours": ("a8 b4 invoice:c", (12, 0, 12)),
     "both periods": ("a8 b4 invoice:b invoice:a", (12, 12, 0)),
@@ -126,6 +131,11 @@ INVOICED = {
         "on a8 invoice cancel open:a change:a=12 repost approve:a invoice:a",
         (12, 12, 0),
         (12, 8, 4),
+    ),
+    "opened, reposted, replaced": (
+        "on a8 invoice cancel open:a repost modify",
+        (8, 8, 0),
+        (8, 8, 0),
     ),
     "opened, reposted, new hours by period": (
         "on a8 invoice cancel open:a repost b4 invoice:b",

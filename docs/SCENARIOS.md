@@ -220,6 +220,8 @@ The checks B21 to B29 are in tools/e2e/billing.cjs.
 | B18 | Employee | Works with 200 others | No more queries with more people | must | unit. By hand, once, 221 people and 109,000 entries: the week 30 ms more, the leaderboard 45 ms |
 | B19 | Portal user | Calls it | Refused | must | http |
 | B20 | Employee | Uses a phone | Fits, the leaderboard too | must | js, B27 |
+| B30 | Accountant | Reverses an invoice and creates a new one, after it was cancelled, its hours opened and it was posted again | Its hours go along to the new invoice and are not invoiced twice | must | unit: the table |
+| B31 | Salesperson | May read all hours but has no rights on projects, clicks the hours that wait on the order | The list opens | must | unit |
 
 ## Around it
 

@@ -364,3 +364,8 @@ msgstr "Werknemer"
 #: model:ir.model,name:pan_timesheets_sale.model_pan_timesheet_week
 msgid "Timesheet Week"
 msgstr "Week van een urenstaat"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_account_move_reversal
+msgid "Account Move Reversal"
+msgstr "Boeking tegenboeken"

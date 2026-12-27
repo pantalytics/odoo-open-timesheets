@@ -111,6 +111,19 @@ class AccountAnalyticLine(models.Model):
             )
         )
 
+    def _pan_get_on_whole_invoice(self):
+        """Those on an invoice without a credit note: where Odoo has the link still."""
+        return self._pan_filter_invoiced(
+            lambda line, invoices: (
+                line[LINK] in invoices
+                or any(
+                    invoices.get(move, 0) > 0.0001
+                    and "posted" not in move.reversal_move_ids.mapped("state")
+                    for move in line[EARLIER]
+                )
+            )
+        )
+
     def _pan_filter_invoiced(self, check):
         lines = self.sudo()
         found = lines.browse()

@@ -128,6 +128,8 @@ class RuleCase(SaleCase):
         elif name == "credit":
             number, __, quantity = value.rpartition("=")
             self.credit(self.invoices[int(number or 0)], float(quantity))
+        elif name == "modify":
+            self.do_modify(self.invoices[int(value or 0)])
         elif name in ("cancel", "repost", "remove"):
             invoice = self.invoices[int(value or 0)]
             if name == "remove":
@@ -150,6 +152,21 @@ class RuleCase(SaleCase):
             self.entries[step[0]] = line
             if step[0].islower() and not plain:
                 self.approve(line)
+
+    def do_modify(self, invoice):
+        """A credit note for all of it, and a new invoice instead."""
+        before = self.order.invoice_ids
+        wizard = (
+            self.env["account.move.reversal"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({"journal_id": invoice.journal_id.id})
+        )
+        wizard.modify_moves()
+        made = (self.order.invoice_ids - before).filtered(
+            lambda move: move.move_type == "out_invoice"
+        )
+        made.action_post()
+        self.invoices.append(made)
 
     def do_invoice(self, name, value, plain):
         """With the wizard, for the period of a letter or for this quantity."""

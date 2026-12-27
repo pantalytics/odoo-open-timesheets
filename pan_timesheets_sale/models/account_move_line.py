@@ -17,11 +17,15 @@ class AccountMoveLine(models.Model):
         """Hours without a link that are on another invoice all the same, as that one was posted again. This invoice is
         not made of them when the new hours are enough for its quantity."""
         lines = self.env["account.analytic.line"].sudo()
-        if len(item) != 1 or not item._pan_is_approved_only() or item._pan_has_credit():
+        if len(item) != 1 or not item._pan_is_approved_only():
             return lines
         start, end = self.env.context.get("pan_invoice_period") or (None, None)
         lines = lines.search(item._pan_period_domain(domain, start, end))
-        elsewhere = lines._pan_get_on_invoice()
+        elsewhere = (
+            lines._pan_get_on_whole_invoice()
+            if item._pan_has_credit()
+            else lines._pan_get_on_invoice()
+        )
         new = item._pan_add_up(lines - elsewhere)[item.id]
         quantity = self.product_uom_id._compute_quantity(
             self.quantity, item.product_uom_id, round=False

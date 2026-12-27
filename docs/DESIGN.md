@@ -130,6 +130,8 @@ change nothing.
 | 8 | Cancel, invoice again, post the first again | 8, 16, -8 |
 | 8 and 4 | Invoice the period of the 4 | 12, 4, 8 |
 | 8, later 4 | Cancel, open, approve, post again; invoice the period of the 8: nothing | 12, 8, 4 |
+| 8, later 4 | Reverse and Create Invoice, post the new one, invoice the 4 | 12, 12, 0 |
+| 8, later 4 | Cancel, open, approve, post again, Reverse and Create Invoice; invoice the period of the 8: nothing | 12, 8, 4 |
 | 8, later -3 | Invoice before the correction | 5, 8, -3 |
 
 | Open hours that were invoiced | Ours | Odoo, that counts all hours |
