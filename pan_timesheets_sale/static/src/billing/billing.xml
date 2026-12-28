@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<templates xml:space="preserve">
+    <t t-name="pan_timesheets_sale.Week" t-inherit="pan_timesheets.Week" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('pan_week_body')]/*[1]" position="before">
+            <BillingRate t-if="week.billing" billing="week.billing" unit="week.unit" />
+        </xpath>
+    </t>
+
+    <t t-name="pan_timesheets_sale.BillingRate">
+        <div class="pan_billing d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
+            <button
+                t-if="props.billing.top"
+                class="pan_billing_top btn btn-light d-flex align-items-center gap-3"
+                title="Leaderboard"
+                aria-label="Leaderboard"
+                t-att-disabled="state.isBusy"
+                t-on-click="openLeaderboard"
+            >
+                <i class="fa fa-trophy" />
+                <span t-foreach="props.billing.top" t-as="person" t-key="person.id" class="d-flex align-items-center gap-1" t-att-title="person.name">
+                    <img class="pan_billing_picture rounded" t-att-src="getPicture(person)" t-att-alt="person.name" />
+                    <span class="pan_billing_name d-none d-lg-inline text-truncate" t-esc="person.name" />
+                    <span class="small text-muted" t-esc="format(person.value)" />
+                </span>
+            </button>
+            <div class="pan_billing_month ms-lg-auto text-capitalize" t-esc="month" />
+            <div class="pan_billing_rate">
+                <div>
+                    Billable <b class="pan_billing_billable" t-esc="format(props.billing.billable)" />
+                    <t t-if="props.billing.target">
+                        / <span class="pan_billing_target" t-esc="format(props.billing.target)" />
+                        <b class="pan_billing_percent ms-1" t-att-class="props.billing.percent >= 100 ? 'text-success' : 'text-danger'"><t t-esc="props.billing.percent" />%</b>
+                    </t>
+                </div>
+                <div class="small text-muted">Approved <span class="pan_billing_billable_approved" t-esc="format(props.billing.billable_approved)" /></div>
+            </div>
+            <div class="pan_billing_hours">
+                <div>Total <b class="pan_billing_total" t-esc="format(props.billing.total)" /></div>
+                <div class="small text-muted">Approved <span class="pan_billing_total_approved" t-esc="format(props.billing.total_approved)" /></div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="pan_timesheets_sale.Leaderboard">
+        <Dialog title="title" footer="false" size="props.board.tip ? 'lg' : 'md'">
+            <div class="pan_leaderboard d-flex flex-column flex-md-row gap-4">
+                <div class="flex-grow-1 overflow-hidden">
+                    <select class="pan_leaderboard_kind form-select w-auto mb-3" aria-label="Leaderboard" t-model="state.kind">
+                        <option value="rate">Billing Rate</option>
+                        <option value="total">Total Time</option>
+                    </select>
+                    <div
+                        t-foreach="people"
+                        t-as="person"
+                        t-key="person.id"
+                        class="pan_leaderboard_person d-flex align-items-center gap-2 py-2 border-bottom"
+                        t-att-class="{ 'fw-bold': person.is_own }"
+                    >
+                        <span class="pan_leaderboard_place text-end text-muted" t-esc="person_index + 1" />
+                        <img class="pan_leaderboard_picture rounded" loading="lazy" alt="" t-att-src="getPicture(person)" />
+                        <span class="flex-grow-1 text-truncate" t-att-title="person.name" t-esc="person.name" />
+                        <span t-if="person.percent" class="pan_leaderboard_percent"><t t-esc="person.percent" />%</span>
+                        <span class="pan_leaderboard_hours text-end" t-esc="format(person.value)" />
+                    </div>
+                    <div t-if="!people.length" class="text-center text-muted py-5">No hours yet</div>
+                </div>
+                <div t-if="props.board.tip" class="pan_leaderboard_tip align-self-start p-3 rounded">
+                    <div class="fw-bold mb-1"><i class="fa fa-lightbulb-o me-2" />Tip</div>
+                    <div t-esc="props.board.tip" />
+                </div>
+            </div>
+        </Dialog>
+    </t>
+</templates>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="analytic_line_list" model="ir.ui.view">
+        <field name="model">account.analytic.line</field>
+        <field name="inherit_id" ref="hr_timesheet.hr_timesheet_line_tree" />
+        <field name="arch" type="xml">
+            <field name="unit_amount" position="after">
+                <field
+                    name="pan_approval_state"
+                    widget="badge"
+                    optional="show"
+                    decoration-success="pan_approval_state == 'approved'"
+                    decoration-info="pan_approval_state == 'time_off'"
+                />
+                <field name="pan_approved_by_id" optional="hide" widget="many2one_avatar_user" />
+                <field name="pan_approved_on" optional="hide" />
+            </field>
+        </field>
+    </record>
+    <record id="analytic_line_list_approver" model="ir.ui.view">
+        <field name="model">account.analytic.line</field>
+        <field name="inherit_id" ref="hr_timesheet.timesheet_view_tree_user" />
+        <field name="arch" type="xml">
+            <button name="action_pan_merge" position="before">
+                <button name="action_pan_approve" type="object" string="Approve" groups="hr_timesheet.group_hr_timesheet_approver" />
+                <button name="action_pan_reopen" type="object" string="Reopen" groups="hr_timesheet.group_hr_timesheet_approver" />
+            </button>
+        </field>
+    </record>
+    <record id="analytic_line_form" model="ir.ui.view">
+        <field name="model">account.analytic.line</field>
+        <field name="inherit_id" ref="hr_timesheet.hr_timesheet_line_form" />
+        <field name="arch" type="xml">
+            <field name="unit_amount" position="after">
+                <field name="pan_approval_state" widget="badge" decoration-success="pan_approval_state == 'approved'" />
+                <field name="pan_approved_by_id" invisible="pan_approval_state != 'approved'" />
+                <field name="pan_approved_on" invisible="pan_approval_state != 'approved'" />
+            </field>
+        </field>
+    </record>
+    <record id="analytic_line_search" model="ir.ui.view">
+        <field name="model">account.analytic.line</field>
+        <field name="inherit_id" ref="hr_timesheet.hr_timesheet_line_search" />
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='month']" position="before">
+                <filter name="pan_open" string="Open" domain="[('pan_approval_state', '=', 'open')]" />
+                <filter name="pan_approved" string="Approved" domain="[('pan_approval_state', '=', 'approved')]" />
+                <separator />
+            </xpath>
+            <xpath expr="//filter[@name='groupby_employee']" position="after">
+                <filter name="groupby_pan_approval" string="Approval" context="{'group_by': 'pan_approval_state'}" />
+            </xpath>
+        </field>
+    </record>
+</odoo>

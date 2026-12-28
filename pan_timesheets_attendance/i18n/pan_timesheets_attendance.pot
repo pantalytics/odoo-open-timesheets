@@ -1,0 +1,89 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_timesheets_attendance
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261223\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 08:31+0000\n"
+"PO-Revision-Date: 2026-12-27 08:31+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: pan_timesheets_attendance
+#. odoo-python
+#: code:addons/pan_timesheets_attendance/models/hr_employee.py:0
+msgid ""
+"%(hours)s of %(day)s are not on your timesheet. Fill them in yourself. "
+"%(why)s"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_attendance.res_config_settings_view
+msgid "Check out stops it"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#: model:ir.model,name:pan_timesheets_attendance.model_res_company
+msgid "Companies"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#: model:ir.model,name:pan_timesheets_attendance.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_hr_employee__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_pan_timesheet_timer__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_config_settings__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#: model:ir.model,name:pan_timesheets_attendance.model_hr_employee
+msgid "Employee"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#. odoo-python
+#: code:addons/pan_timesheets_attendance/models/hr_employee.py:0
+msgid "Hours not written"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_hr_employee__id
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_pan_timesheet_timer__id
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_company__id
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_config_settings__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#. odoo-python
+#: code:addons/pan_timesheets_attendance/models/hr_employee.py:0
+msgid "More than %s hours are not written by themselves."
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_company__pan_timer_attendance
+#: model:ir.model.fields,field_description:pan_timesheets_attendance.field_res_config_settings__pan_timer_attendance
+msgid "Timer at Check In"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#. odoo-python
+#: code:addons/pan_timesheets_attendance/models/hr_employee.py:0
+msgid "Timer without a project"
+msgstr ""
+
+#. module: pan_timesheets_attendance
+#: model:ir.model,name:pan_timesheets_attendance.model_pan_timesheet_timer
+msgid "Timesheet Timer"
+msgstr ""

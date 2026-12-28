@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<templates xml:space="preserve">
+    <t t-name="pan_timesheets.LongTimerDialog">
+        <Dialog title.translate="How long did you work?" size="'sm'">
+            <div t-if="props.place" class="pan_timer_place fw-bold text-break" t-esc="props.place" />
+            <p>The timer ran for <b t-esc="ran" />.</p>
+            <label class="form-label" for="pan_long_timer">Hours on <t t-esc="day" /></label>
+            <input
+                id="pan_long_timer"
+                t-ref="autofocus"
+                class="form-control"
+                t-att-class="{ 'is-invalid': state.wrong }"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="8:00"
+                t-model="state.text"
+                t-on-keydown="(ev) => ev.key === 'Enter' and this.confirm()"
+            />
+            <div t-if="state.wrong" class="pan_long_wrong small text-danger mt-1" t-esc="state.wrong" />
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="confirm">Save</button>
+                <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+                <button class="pan_long_discard btn btn-secondary ms-auto" t-on-click="discard">Discard Timer</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="pan_timesheets.ClosedDayDialog">
+        <Dialog title.translate="Which day?" size="'sm'">
+            <div class="pan_timer_place d-flex gap-2 mb-2">
+                <span class="fw-bold text-break" t-esc="props.place" />
+                <span class="ms-auto" t-esc="hours" />
+            </div>
+            <p>Your hours on <t t-esc="approved" /> are approved.</p>
+            <label class="form-label">Day</label>
+            <DateTimeInput type="'date'" value="state.day" onChange="(day) => (this.state.day = day)" />
+            <div class="pan_chosen_day fw-bold mt-1" t-esc="chosen" />
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-att-disabled="!state.day" t-on-click="confirm">Save</button>
+                <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="pan_timesheets.TimerToggle">
+        <i class="fa" t-att-class="timerState.timer ? 'fa-stop-circle-o' : 'fa-play-circle-o'" role="img" />
+        <span t-if="timerState.timer" class="ms-1 font-monospace" t-att-class="{ 'text-warning': timerState.timer.paused }" t-esc="clock.text" />
+        <span t-if="timerState.timer.source" class="pan_timer_name ms-2 d-none d-xl-inline-block text-truncate" t-esc="timerState.timer.source.name" />
+    </t>
+
+    <t t-name="pan_timesheets.TimerSystray">
+        <button t-if="env.isSmall" class="pan_timer_toggle o-dropdown dropdown-toggle" t-att-title="title || 'Timer'" aria-label="Timer" t-on-click="openDialog">
+            <t t-call="pan_timesheets.TimerToggle" />
+        </button>
+        <Dropdown t-else="" state="dropdown" position="'bottom-end'" menuClass="'pan_timer_menu p-3'">
+            <button class="pan_timer_toggle" t-att-title="title || 'Timer'" aria-label="Timer">
+                <t t-call="pan_timesheets.TimerToggle" />
+            </button>
+            <t t-set-slot="content">
+                <TimerForm close="() => this.dropdown.close()" />
+            </t>
+        </Dropdown>
+    </t>
+
+    <t t-name="pan_timesheets.TimerDialog">
+        <Dialog title.translate="Timer" footer="false">
+            <TimerForm close="props.close" />
+        </Dialog>
+    </t>
+
+    <t t-name="pan_timesheets.TimerForm">
+        <div class="d-flex flex-column gap-2" t-on-keydown="onKeydown">
+            <div t-if="timerState.timer" class="h2 mb-0 text-center font-monospace" t-esc="clock.text" />
+            <div t-if="source" class="pan_timer_source fw-bold text-break" t-esc="source.name" />
+            <div t-if="!source" class="pan_timer_field">
+                <RecordSelector
+                    resModel="'project.project'"
+                    resId="state.projectId"
+                    domain="projectDomain"
+                    placeholder.translate="Project"
+                    update.bind="setProject"
+                />
+            </div>
+            <div t-if="!source" class="pan_timer_field">
+                <RecordSelector
+                    resModel="'project.task'"
+                    resId="state.taskId"
+                    domain="taskDomain"
+                    placeholder.translate="Task"
+                    update.bind="setTask"
+                />
+            </div>
+            <input
+                t-ref="description"
+                class="form-control"
+                placeholder="Description"
+                aria-label="Description"
+                t-model="state.name"
+                t-on-input="touch"
+                t-on-change="save"
+            />
+            <div class="d-flex gap-2 mt-1">
+                <t t-if="timerState.timer">
+                    <button class="pan_timer_stop btn btn-primary flex-grow-1" t-on-click="stop">Stop</button>
+                    <button class="pan_timer_discard btn btn-secondary" t-on-click="discard">Discard</button>
+                </t>
+                <button t-else="" class="pan_timer_start btn btn-primary flex-grow-1" t-on-click="start">Start</button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="pan_timesheets.TaskTimer">
+        <button
+            type="button"
+            class="btn"
+            t-att-class="isRunning ? 'btn-primary' : 'btn-secondary'"
+            t-att-disabled="state.busy or !props.record.resId"
+            t-on-click="toggle"
+        >
+            <t t-if="isRunning">Stop Timer</t>
+            <t t-else="">Start Timer</t>
+        </button>
+    </t>
+</templates>

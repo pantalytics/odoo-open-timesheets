@@ -1,0 +1,386 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_timesheets_sale
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 13:26+0000\n"
+"PO-Revision-Date: 2026-12-26 13:26+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.sale_order_form
+msgid "<span class=\"o_stat_text\">To Approve</span>"
+msgstr "<span class=\"o_stat_text\">Goed te keuren</span>"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_account_analytic_line
+msgid "Analytic Line"
+msgstr "Analytische boeking"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.res_config_settings_view
+msgid "Approved Hours Only"
+msgstr "Alleen goedgekeurde uren"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_res_company
+msgid "Companies"
+msgstr "Bedrijven"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuratie-instellingen"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_analytic_line__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order__display_name
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order_line__display_name
+msgid "Display Name"
+msgstr "Weergavenaam"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.res_config_settings_view
+msgid "Hours that are not approved are not invoiced"
+msgstr "Uren die niet zijn goedgekeurd worden niet gefactureerd"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order__pan_to_approve
+msgid "Hours to Approve"
+msgstr "Goed te keuren uren"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_analytic_line__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_account_move_line__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order__id
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_sale_order_line__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__pan_invoice_approved
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_config_settings__pan_invoice_approved
+msgid "Invoice Approved Hours Only"
+msgstr "Alleen goedgekeurde uren factureren"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_account_move
+msgid "Journal Entry"
+msgstr "Boeking"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_account_move_line
+msgid "Journal Item"
+msgstr "Boekingsregel"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_sale_order
+msgid "Sales Order"
+msgstr "Verkooporder"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_sale_order_line
+msgid "Sales Order Line"
+msgstr "Verkooporderregel"
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/analytic_line.py:0
+msgid "These hours are on invoice %s. Cancel it first."
+msgstr "Deze uren staan op factuur %s. Annuleer die eerst."
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/analytic_line.py:0
+msgid "Hours are linked to an invoice by creating the invoice."
+msgstr "Uren worden aan een factuur gekoppeld door de factuur te maken."
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/analytic_line.py:0
+msgid "Invoiced"
+msgstr "Gefactureerd"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.sale_order_form
+msgid "To Approve"
+msgstr "Goed te keuren"
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/sale_order.py:0
+msgid "There is nothing to invoice yet. Hours to approve: %s"
+msgstr "Er is nog niets te factureren. Uren om goed te keuren: %s"
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_1
+msgid "Write your hours at the end of the day. Tomorrow you remember less of them."
+msgstr "Schrijf je uren aan het eind van de dag. Morgen weet je er minder van."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_2
+msgid "Start the timer when you start the task. Rounding from memory costs time."
+msgstr "Start de timer als je aan de taak begint. Achteraf schatten kost tijd."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_3
+msgid "One line per task tells a customer more than one line per day."
+msgstr "Eén regel per taak zegt een klant meer dan één regel per dag."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_4
+msgid "A short description now saves a question about the invoice later."
+msgstr "Een korte omschrijving nu scheelt later een vraag over de factuur."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_5
+msgid "Did you call a customer? Those minutes count too."
+msgstr "Heb je een klant gebeld? Die minuten tellen ook."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_6
+msgid "Check on Friday that every day of the week is filled in."
+msgstr "Kijk op vrijdag of elke dag van de week is ingevuld."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_7
+msgid "Hours on the right task show whether the next quotation is realistic."
+msgstr "Uren op de juiste taak laten zien of de volgende offerte klopt."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_8
+msgid "Is a task taking longer than planned? Say so before the hours are used up."
+msgstr "Duurt een taak langer dan gepland? Zeg het voordat de uren op zijn."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_9
+msgid "Work without a sales order item is not billable. Check the task first."
+msgstr "Werk zonder verkooporderregel is niet factureerbaar. Kijk eerst naar de taak."
+
+#. module: pan_timesheets_sale
+#: model:pan.timesheet.tip,text:pan_timesheets_sale.tip_10
+msgid "Internal work matters too. Write it down where it belongs."
+msgstr "Intern werk telt ook. Schrijf het waar het hoort."
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__pan_billing_rate
+msgid "Billing Rate Indicators"
+msgstr "Factureerbare uren tonen"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_res_company__pan_billing_leaderboard
+msgid "Billing Rate Leaderboard"
+msgstr "Ranglijst"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_hr_employee__pan_billable_target
+msgid "Billable Target in Hours"
+msgstr "Doel factureerbaar in uren"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_hr_employee__pan_billable_target_shown
+msgid "Monthly Billable Target"
+msgstr "Factureerbaar per maand"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_hr_employee__pan_billable_target_unit
+msgid "Unit"
+msgstr "Eenheid"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields.selection,name:pan_timesheets_sale.selection__hr_employee__pan_billable_target_unit__hours
+msgid "Hours"
+msgstr "Uren"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields.selection,name:pan_timesheets_sale.selection__hr_employee__pan_billable_target_unit__days
+msgid "Days"
+msgstr "Dagen"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.constraint,message:pan_timesheets_sale.constraint_hr_employee_pan_billable_target_check
+msgid "A billable target is not below zero, and not more than the hours of a month."
+msgstr "Het doel is niet lager dan nul, en niet meer dan de uren van een maand."
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/billing.py:0
+msgid "There is no leaderboard in your company."
+msgstr "Je bedrijf heeft geen ranglijst."
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_pan_timesheet_tip
+msgid "Leaderboard Tip"
+msgstr "Tip bij de ranglijst"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_pan_timesheet_tip__text
+msgid "Tip"
+msgstr "Tip"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_pan_timesheet_tip__sequence
+msgid "Sequence"
+msgstr "Volgorde"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_pan_timesheet_tip__active
+msgid "Active"
+msgstr "Actief"
+
+#. module: pan_timesheets_sale
+#: model:ir.actions.act_window,name:pan_timesheets_sale.action_tip
+msgid "Tips"
+msgstr "Tips"
+
+#. module: pan_timesheets_sale
+#: model:ir.actions.act_window,name:pan_timesheets_sale.action_billable_targets
+msgid "Billable Targets"
+msgstr "Doelen factureerbaar"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.actions.act_window,help:pan_timesheets_sale.action_tip
+msgid "Add a tip"
+msgstr "Voeg een tip toe"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.actions.act_window,help:pan_timesheets_sale.action_billable_targets
+msgid "No employees with billing rate indicators"
+msgstr "Geen werknemers met factureerbare uren in beeld"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.tip_search
+msgid "Archived"
+msgstr "Gearchiveerd"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.hr_employee_list_billing
+msgid "Target"
+msgstr "Doel"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.res_config_settings_billing
+msgid "Billable hours of the month against a target"
+msgstr "Factureerbare uren van de maand naast een doel"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.res_config_settings_billing
+msgid "Colleagues see each other's hours"
+msgstr "Collega's zien elkaars uren"
+
+#. module: pan_timesheets_sale
+#: model_terms:ir.ui.view,arch_db:pan_timesheets_sale.res_config_settings_billing
+msgid "Set Targets"
+msgstr "Doelen instellen"
+
+#. module: pan_timesheets_sale
+#. odoo-javascript
+#: code:addons/pan_timesheets_sale/static/src/billing/billing.js:0
+msgid "Leaderboard, %s"
+msgstr "Ranglijst, %s"
+
+#. module: pan_timesheets_sale
+#. odoo-javascript
+#: code:addons/pan_timesheets_sale/static/src/billing/billing.xml:0
+msgid "Leaderboard"
+msgstr "Ranglijst"
+
+#. module: pan_timesheets_sale
+#. odoo-javascript
+#: code:addons/pan_timesheets_sale/static/src/billing/billing.xml:0
+msgid "Billable"
+msgstr "Factureerbaar"
+
+#. module: pan_timesheets_sale
+#. odoo-javascript
+#: code:addons/pan_timesheets_sale/static/src/billing/billing.xml:0
+msgid "Approved"
+msgstr "Goedgekeurd"
+
+#. module: pan_timesheets_sale
+#. odoo-javascript
+#: code:addons/pan_timesheets_sale/static/src/billing/billing.xml:0
+msgid "Total"
+msgstr "Totaal"
+
+#. module: pan_timesheets_sale
+#. odoo-javascript
+#: code:addons/pan_timesheets_sale/static/src/billing/billing.xml:0
+msgid "Billing Rate"
+msgstr "Factureerbaar tegen doel"
+
+#. module: pan_timesheets_sale
+#. odoo-javascript
+#: code:addons/pan_timesheets_sale/static/src/billing/billing.xml:0
+msgid "Total Time"
+msgstr "Alle uren"
+
+#. module: pan_timesheets_sale
+#. odoo-javascript
+#: code:addons/pan_timesheets_sale/static/src/billing/billing.xml:0
+msgid "No hours yet"
+msgstr "Nog geen uren"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_pan_timesheet_tip__create_uid
+msgid "Created by"
+msgstr "Aangemaakt door"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_pan_timesheet_tip__create_date
+msgid "Created on"
+msgstr "Aangemaakt op"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_pan_timesheet_tip__write_uid
+msgid "Last Updated by"
+msgstr "Laatst bijgewerkt door"
+
+#. module: pan_timesheets_sale
+#: model:ir.model.fields,field_description:pan_timesheets_sale.field_pan_timesheet_tip__write_date
+msgid "Last Updated on"
+msgstr "Laatst bijgewerkt op"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_hr_employee
+msgid "Employee"
+msgstr "Werknemer"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_pan_timesheet_week
+msgid "Timesheet Week"
+msgstr "Week van een urenstaat"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_account_move_reversal
+msgid "Account Move Reversal"
+msgstr "Boeking tegenboeken"
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/merge.py:0
+msgid "Invoiced entries cannot be merged."
+msgstr "Gefactureerde regels kunnen niet worden samengevoegd."
+
+#. module: pan_timesheets_sale
+#. odoo-python
+#: code:addons/pan_timesheets_sale/models/merge.py:0
+msgid "These entries cannot be merged, they differ in: %s"
+msgstr "Deze regels kunnen niet worden samengevoegd, ze verschillen in: %s"
+
+#. module: pan_timesheets_sale
+#: model:ir.model,name:pan_timesheets_sale.model_pan_timesheet_timer
+msgid "Timesheet Timer"
+msgstr "Timer urenstaat"

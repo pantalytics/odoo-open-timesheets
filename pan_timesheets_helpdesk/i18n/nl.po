@@ -1,0 +1,39 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_timesheets_helpdesk
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_timesheets_helpdesk
+#. odoo-python
+#: code:addons/pan_timesheets_helpdesk/models/timer.py:0
+msgid "%s takes no timesheets."
+msgstr "Op %s kunnen geen uren worden geschreven."
+
+#. module: pan_timesheets_helpdesk
+#: model:ir.model.fields,field_description:pan_timesheets_helpdesk.field_pan_timesheet_timer__ticket_id
+msgid "Ticket"
+msgstr "Ticket"
+
+#. module: pan_timesheets_helpdesk
+#: model:ir.model,name:pan_timesheets_helpdesk.model_pan_timesheet_timer
+msgid "Timesheet Timer"
+msgstr "Timer urenstaat"
+
+#. module: pan_timesheets_helpdesk
+#: model:ir.model.fields,field_description:pan_timesheets_helpdesk.field_pan_timesheet_timer__display_name
+msgid "Display Name"
+msgstr "Weergavenaam"
+
+#. module: pan_timesheets_helpdesk
+#: model:ir.model.fields,field_description:pan_timesheets_helpdesk.field_pan_timesheet_timer__id
+msgid "ID"
+msgstr "ID"

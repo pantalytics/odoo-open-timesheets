@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics B.V.
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <!-- After the approval the order item still changes, as long as there is no invoice -->
+    <record id="analytic_line_list" model="ir.ui.view">
+        <field name="model">account.analytic.line</field>
+        <field name="inherit_id" ref="sale_timesheet.hr_timesheet_line_tree_inherit" />
+        <field name="arch" type="xml">
+            <field name="so_line" position="before">
+                <field name="timesheet_invoice_id" column_invisible="True" groups="sales_team.group_sale_salesman" />
+            </field>
+            <field name="so_line" position="attributes">
+                <attribute name="readonly">readonly_timesheet and (pan_approval_state != 'approved' or timesheet_invoice_id)</attribute>
+            </field>
+        </field>
+    </record>
+</odoo>
