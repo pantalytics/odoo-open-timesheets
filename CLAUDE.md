@@ -51,9 +51,7 @@ screenshots too.
 - Hours are in the unit of the company: convert with `_pan_unit`, never by 8.
 - Sales is never a dependency of `pan_timesheets`.
 - Fields we add to Odoo's models carry the `pan_` prefix.
-- Odoo Enterprise's code is confidential: never open, search, copy or quote it.
-  The same goes for other vendors' timesheet apps. The OCA's modules are
-  AGPL-3: read them, copy nothing.
+- The OCA's modules are AGPL-3: read them, copy nothing.
 - Bump `version` in a module's `__manifest__.py` on every change to it once
   there is a release.
 - A scenario in docs/SCENARIOS.md stays `todo` until it ran. README.md
@@ -65,3 +63,19 @@ screenshots too.
 - English for code, commits and docs. Short, standard Odoo words on the
   screen. No em-dashes in user-facing text. Public repository: no customer
   names, hosts, personal data or secrets.
+
+## Odoo Enterprise's code
+
+Odoo Enterprise's code is confidential: never open, search, copy, quote or
+summarize it, even if you can reach it. That covers `odoo/enterprise`, `+e`
+source archives, the files of an Enterprise database or container, and pieces
+of it in a chat, issue or search result. The same goes for another vendor's
+app for the same job.
+
+Work from Odoo's public documentation (note the page and the date in
+`docs/PARITY.md`), Community's code, OCA code within its licence and with
+credit, and what users say they need. Names and types of fields in a database
+that is migrated are for the migration only.
+
+If you did see some of it: stop, change nothing in this repository, and report
+what you saw. Never remove a `Claude-Session` line from a commit.
